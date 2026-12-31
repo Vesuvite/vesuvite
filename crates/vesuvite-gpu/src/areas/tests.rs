@@ -11,6 +11,10 @@ pub(super) const AT: u64 = 0x76_0000_0000;
 #[derive(Default)]
 pub(super) struct Fake {
     refuse: AtomicBool,
+    /// Ranges `[start, end)` where `area` returns `address_refused = true`.
+    refused_ranges: Mutex<Vec<(u64, u64)>>,
+    /// If non-zero, any single `area` larger than this returns `address_refused = true`.
+    max_area_len: AtomicU64,
     /// New memory holds what somebody else left in it.
     used: AtomicBool,
     made: Mutex<Vec<(u64, Home)>>,
@@ -32,9 +36,16 @@ pub(super) struct Fake {
 }
 
 impl Card for Arc<Fake> {
-    fn area(&self, at: u64, len: u64, home: Home) -> bool {
+    fn area(&self, at: u64, len: u64, home: Home) -> Result<(), crate::fixed::MakeRefused> {
         if self.refuse.load(Relaxed) {
-            return false;
+            return Err(crate::fixed::MakeRefused { address_refused: false });
+        }
+        let max_len = self.max_area_len.load(Relaxed);
+        if max_len != 0 && len > max_len {
+            return Err(crate::fixed::MakeRefused { address_refused: true });
+        }
+        if self.refused_ranges.lock().unwrap().iter().any(|&(s, e)| at < e && s < at + len) {
+            return Err(crate::fixed::MakeRefused { address_refused: true });
         }
         map(at, len as usize, if home == Home::Card { Access::None } else { Access::Write });
         if self.used.load(Relaxed) && home != Home::Card {
@@ -43,7 +54,7 @@ impl Card for Arc<Fake> {
         }
         self.made.lock().unwrap().push((at, home));
         self.lens.lock().unwrap().push(len);
-        true
+        Ok(())
     }
     fn zero(&self, at: u64, len: u64) {
         // The mapping is zero but for what `area` left there.
@@ -480,4 +491,52 @@ fn where_ram_is_the_way_the_start_makes_as_many_areas_as_of_mapped_memory_and_as
     assert_eq!(none.first_written(false), Ok([0, 0]), "the end of the start says it");
     let why = none.first_written(true).unwrap_err();
     assert!(why.starts_with("0 of the 4 areas of 64 MiB of RAM"), "{why}");
+}
+
+#[test]
+fn startup_ram_coalesces_skips_refused_holes_and_falls_back_by_chunk() {
+    const BASE: u64 = 0x7c_0000_0000;
+    // Case 1: small card coalesces 6 x 16 MiB into one 96 MiB backing range.
+    let (pool_a, fake_a) = pool_on(BASE, 12, true);
+    let ram_a = BASE + 4 * UNIT;
+    assert_eq!(pool_a.first_written(true), Ok([0, 6 * STEP_ON_SMALL]));
+    assert_eq!(*fake_a.made.lock().unwrap(), [(ram_a, Home::Ram)]);
+    assert_eq!(*fake_a.lens.lock().unwrap(), [6 * STEP_ON_SMALL]);
+    assert_eq!(pool_a.book().areas(), 6);
+    assert_eq!(pool_a.allocate(Kind::Written, 4096, 16, maker(false)), Some(ram_a));
+
+    // Case 2: driver refuses the second 16 MiB slot (exact Windows NVIDIA 0x1db1000000 failure); coalesced startup skips past the hole.
+    let (pool_b, fake_b) = pool_on(BASE + 12 * UNIT, 12, true);
+    let ram_b = BASE + 16 * UNIT;
+    fake_b.refused_ranges.lock().unwrap().push((ram_b + STEP_ON_SMALL, ram_b + 2 * STEP_ON_SMALL));
+    assert_eq!(pool_b.first_written(true), Ok([0, 6 * STEP_ON_SMALL]));
+    let shifted = ram_b + 6 * STEP_ON_SMALL;
+    assert_eq!(*fake_b.made.lock().unwrap(), [(shifted, Home::Ram)]);
+    assert_eq!(pool_b.allocate(Kind::Written, 4096, 16, maker(false)), Some(shifted));
+    assert!(pool_b.grow(6, Home::Ram, STEP_ON_SMALL), "subsequent runtime growth continues contiguously");
+    assert_eq!(fake_b.made.lock().unwrap()[1], (shifted + 6 * STEP_ON_SMALL, Home::Ram));
+
+    // Case 3: driver rejects 96 MiB coalesced buffers AND refuses the second 16 MiB slot; falls back to contiguous 16 MiB chunks past the hole.
+    let (pool_c, fake_c) = pool_on(BASE + 24 * UNIT, 12, true);
+    let ram_c = BASE + 28 * UNIT;
+    fake_c.max_area_len.store(STEP_ON_SMALL, Relaxed);
+    fake_c.refused_ranges.lock().unwrap().push((ram_c + STEP_ON_SMALL, ram_c + 2 * STEP_ON_SMALL));
+    // Slot 0 succeeded before slot 1 failed, followed by 6 contiguous chunks at slots 2..8.
+    assert_eq!(pool_c.first_written(true), Ok([0, 7 * STEP_ON_SMALL]));
+    assert_eq!(pool_c.book().areas(), 7);
+    assert_eq!(pool_c.allocate(Kind::Written, 4096, 16, maker(false)), Some(ram_c + 2 * STEP_ON_SMALL));
+
+    // Case 4: runtime grow skips a refused VA hole for Home::Ram, and fails closed when all slots are refused.
+    let (pool_d, fake_d) = pool_on(BASE + 36 * UNIT, 6, true);
+    let ram_d = BASE + 38 * UNIT;
+    assert_eq!(pool_d.first_written(true), Ok([0, 6 * STEP_ON_SMALL]));
+    let hole = ram_d + 6 * STEP_ON_SMALL;
+    fake_d.refused_ranges.lock().unwrap().push((hole, hole + STEP_ON_SMALL));
+    assert!(pool_d.grow(6, Home::Ram, STEP_ON_SMALL));
+    assert_eq!(fake_d.made.lock().unwrap().last().copied(), Some((hole + STEP_ON_SMALL, Home::Ram)));
+
+    let (pool_e, fake_e) = pool_on(BASE + 42 * UNIT, 6, true);
+    fake_e.refused_ranges.lock().unwrap().push((BASE + 42 * UNIT, BASE + 48 * UNIT));
+    let err = pool_e.first_written(true).unwrap_err();
+    assert!(err.starts_with("0 of the 6 areas of 16 MiB of RAM"), "{err}");
 }

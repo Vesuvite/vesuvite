@@ -218,12 +218,24 @@ pub(crate) fn why_not_made() -> String {
     LAST_NOT_MADE.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| "no range was refused".into())
 }
 
+/// Why [`make_checked`] failed to create a fixed memory range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct MakeRefused {
+    /// True when the backend specifically returned `BackendError::AddressRefused`.
+    pub(crate) address_refused: bool,
+}
+
 /// Makes `[at, at + len)`, a reserved range of `heap`'s on 64 KiB, memory of `kind` at that address on the card, and for the CPU unless `kind` is `Card`; answers asks for it from then on, until [`release`]. False if it could not be made (said, counted).
 pub(crate) fn make(heap: Heap, at: u64, len: u64, kind: MemoryKind) -> bool {
+    make_checked(heap, at, len, kind).is_ok()
+}
+
+/// [`make`], distinguishing driver card-address refusals from other allocation errors.
+pub(crate) fn make_checked(heap: Heap, at: u64, len: u64, kind: MemoryKind) -> Result<(), MakeRefused> {
     let made = match crate::backend::backend() {
-        _ if any_met(at, len, |_| true) => Err("part of it has memory of its own already".to_owned()),
-        Some(backend) => backend.create_fixed(at as *mut u8, len, kind).map_err(|e| e.to_string()),
-        None => Err("no backend".to_owned()),
+        _ if any_met(at, len, |_| true) => Err((false, "part of it has memory of its own already".to_owned())),
+        Some(backend) => backend.create_fixed(at as *mut u8, len, kind).map_err(|e| (matches!(e, BackendError::AddressRefused(_)), e.to_string())),
+        None => Err((false, "no backend".to_owned())),
     };
     let made = made.and_then(|made| {
         if kind == MemoryKind::Card {
@@ -231,12 +243,12 @@ pub(crate) fn make(heap: Heap, at: u64, len: u64, kind: MemoryKind) -> bool {
         }
         let (start, end) = (at as usize, (at + len) as usize);
         // Refused, the memory goes at once: nothing has seen it.
-        let run = titlepages::register(start, end, Held::Placed, Box::new(Memory(made.buffer))).map_err(|(why, _memory)| format!("its pages have an owner: {why:?}"))?;
+        let run = titlepages::register(start, end, Held::Placed, Box::new(Memory(made.buffer))).map_err(|(why, _memory)| (false, format!("its pages have an owner: {why:?}")))?;
         Ok((made, Some(Some(run))))
     });
     let (made, cpu) = match made {
         Ok(made) => made,
-        Err(error) => {
+        Err((address_refused, error)) => {
             *LAST_NOT_MADE.lock().unwrap_or_else(|e| e.into_inner()) = Some(format!("{} {at:#x}+{len:#x}: {error}", heap.name()));
             let refused = NOT_MADE.hit();
             if should_warn_pow2(refused) {
@@ -250,7 +262,7 @@ pub(crate) fn make(heap: Heap, at: u64, len: u64, kind: MemoryKind) -> bool {
                     "fixed memory: a range could not be made (counted; said at each count that doubles)"
                 );
             }
-            return false;
+            return Err(MakeRefused { address_refused });
         }
     };
     if made.gpu_va != at {
@@ -272,7 +284,7 @@ pub(crate) fn make(heap: Heap, at: u64, len: u64, kind: MemoryKind) -> bool {
     let ours = if kind == MemoryKind::CardMapped { len } else { 0 };
     let card_mapped_mb = (CARD_MAPPED.fetch_add(ours, Relaxed) + ours) >> 20;
     tracing::info!(heap = heap.name(), title = format_args!("{at:#x}"), card = format_args!("{:#x}", made.gpu_va), len, ?kind, card_mapped_mb, "fixed memory: a range made");
-    true
+    Ok(())
 }
 
 fn insert(shadow: Shadow, cpu: Option<Option<RunId>>) {

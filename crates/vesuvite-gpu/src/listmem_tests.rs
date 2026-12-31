@@ -10,9 +10,11 @@ struct Clock {
     no_more: std::sync::atomic::AtomicBool,
     no_card: std::sync::atomic::AtomicBool,
     ram_alone: std::sync::atomic::AtomicBool,
+    refuse_coalesced: std::sync::atomic::AtomicBool,
     /// Segments of card memory asked for.
     card_asked: AtomicU64,
     made: Mutex<Vec<usize>>,
+    made_ranges: Mutex<Vec<(usize, usize)>>,
 }
 
 impl Clock {
@@ -30,15 +32,21 @@ impl Clock {
 }
 
 impl Card for Arc<Clock> {
-    fn segment(&self, at: usize, kind: MemoryKind) -> bool {
+    fn range(&self, at: usize, len: usize, kind: MemoryKind) -> Result<(), crate::fixed::MakeRefused> {
         self.card_asked.fetch_add(u64::from(kind == MemoryKind::CardMapped), Relaxed);
+        if self.refuse_coalesced.load(Relaxed) && len > SEGMENT {
+            return Err(crate::fixed::MakeRefused { address_refused: true });
+        }
         let made = !self.no_more.load(Relaxed) && (kind != MemoryKind::CardMapped || !self.no_card.load(Relaxed));
         if made {
             // What somebody else left there.
-            bytes(at, SEGMENT).fill(0x77);
+            bytes(at, len).fill(0x77);
             self.made.lock().unwrap().push(at);
+            self.made_ranges.lock().unwrap().push((at, len));
+            Ok(())
+        } else {
+            Err(crate::fixed::MakeRefused { address_refused: false })
         }
-        made
     }
     fn ram_alone(&self) -> bool {
         self.ram_alone.load(Relaxed)
@@ -211,6 +219,14 @@ fn the_first_segment_is_the_cards_and_later_ones_or_a_refused_first_are_in_ram()
     clock.ram_alone.store(true, Relaxed);
     assert!(pool_c.grow());
     assert_eq!((in_ram(&pool_c), clock.card_asked.load(Relaxed)), ((1, 1), 0), "where RAM is the way the card is not asked, so nothing is refused");
+    assert_eq!(*clock.made_ranges.lock().unwrap(), [(pool_c.at, (1 + BEHIND) * SEGMENT)]);
+    assert!(bytes(pool_c.at, (1 + BEHIND) * SEGMENT).iter().all(|&b| b == 0), "coalesced startup range is zeroed");
+
+    let (pool_d, clock) = pool(1);
+    clock.ram_alone.store(true, Relaxed);
+    clock.refuse_coalesced.store(true, Relaxed);
+    assert!(pool_d.grow(), "address-refused coalesced range falls back to per-segment ranges");
+    assert_eq!(*clock.made_ranges.lock().unwrap(), (0..1 + BEHIND).map(|i| (pool_d.at + i * SEGMENT, SEGMENT)).collect::<Vec<_>>());
 }
 
 #[test]

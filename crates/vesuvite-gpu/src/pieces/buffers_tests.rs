@@ -105,3 +105,31 @@ pub(crate) fn live_pieces(base: u64, n: usize) -> Vec<u64> {
     let s = g.get_or_insert_with(State::default);
     (0..n).map(|i| s.enter(0x100 + i, 0, i as u64 * UNIT, memory_of(i), 16, 0, Kind::Other, UNIT).0).collect()
 }
+
+#[test]
+fn ram_can_be_had_retries_address_refused_slots_and_fails_closed_otherwise() {
+    let base = vesuvite_gpu_abi::address_map::PIECES.at;
+    let mut tried = Vec::new();
+    let ok = ram_can_be_had_with(base, |at| {
+        tried.push(at);
+        if at == base { Err(BackendError::AddressRefused("refused".into())) } else { Ok(()) }
+    });
+    assert!(ok.is_ok());
+    assert_eq!(tried, [base, base + LARGE]);
+
+    let mut tried = Vec::new();
+    let oom = ram_can_be_had_with(base, |at| {
+        tried.push(at);
+        Err(BackendError::OutOfMemory("no ram".into()))
+    });
+    assert!(oom.is_err());
+    assert_eq!(tried, [base], "non-address-refused errors fail immediately");
+
+    let mut tried = Vec::new();
+    let all_refused = ram_can_be_had_with(base, |at| {
+        tried.push(at);
+        Err(BackendError::AddressRefused("all refused".into()))
+    });
+    assert!(all_refused.is_err());
+    assert_eq!(tried.len(), TRIES as usize);
+}

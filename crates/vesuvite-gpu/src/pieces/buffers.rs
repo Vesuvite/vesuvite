@@ -395,11 +395,49 @@ fn make_buffer(size: u64, run: Option<u32>, place: Place) -> Option<u32> {
     }
 }
 
-/// Whether RAM for more pieces can be had where the driver maps nothing at a chosen address: made in its real size at the front of their addresses and let go, before anything lies there. The error names the range.
+/// Whether RAM for more pieces can be had where the driver maps nothing at a chosen address: made in its real size at the front of their addresses (retrying up to [`TRIES`] slots on card-address refusal, matching [`make_at`]) and let go, before anything lies there. The error names the range.
 pub fn ram_can_be_had() -> Result<(), String> {
     // No slot has an address before the title's arena is there.
-    let at = vesuvite_gpu_abi::address_map::PIECES.at;
-    crate::fixed::card_range(Heap::Pieces, at, STEP, MemoryKind::Shared).map(drop).map_err(|error| format!("{} MiB of RAM for the title's geometry pieces at {at:#x} could not be made: {error}", STEP >> 20))
+    ram_can_be_had_with(vesuvite_gpu_abi::address_map::PIECES.at, |at| {
+        crate::fixed::card_range(Heap::Pieces, at, STEP, MemoryKind::Shared).map(drop)
+    })
+}
+
+fn ram_can_be_had_with(base: u64, mut try_at: impl FnMut(u64) -> BackendResult<()>) -> Result<(), String> {
+    let mut last_at = base;
+    let mut last_err = None;
+    for slot in 0..u64::from(TRIES) {
+        let at = base + slot * LARGE;
+        match try_at(at) {
+            Ok(()) => {
+                if slot != 0 {
+                    tracing::warn!(
+                        wanted = format_args!("{base:#x}"),
+                        placed = format_args!("{at:#x}"),
+                        skipped = slot,
+                        "pieces: startup shared-RAM probe succeeded after skipping driver-refused slot(s)"
+                    );
+                }
+                return Ok(());
+            }
+            Err(BackendError::AddressRefused(error)) => {
+                tracing::warn!(
+                    at = format_args!("{at:#x}"),
+                    len = STEP,
+                    slot,
+                    error,
+                    "pieces: startup shared-RAM probe card address refused; trying next slot"
+                );
+                last_at = at;
+                last_err = Some(BackendError::AddressRefused(error));
+            }
+            Err(error) => {
+                return Err(format!("{} MiB of RAM for the title's geometry pieces at {at:#x} could not be made: {error}", STEP >> 20));
+            }
+        }
+    }
+    let error = last_err.expect("TRIES >= 1");
+    Err(format!("{} MiB of RAM for the title's geometry pieces at {last_at:#x} could not be made: {error}", STEP >> 20))
 }
 
 /// [`make_buffer`] at `place`: none where the address range is full (said, counted), else why there is no memory.

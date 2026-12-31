@@ -6,7 +6,7 @@ use ash::vk;
 
 use crate::cpu;
 use crate::gpu::failed;
-use crate::ranges::Range;
+use crate::ranges::{AREAS_AT, GIB, LISTS_AT, MIB, Range};
 use crate::tries::{Device, LEN, Made, usage};
 use crate::verdict::Outcome;
 
@@ -26,11 +26,11 @@ pub struct Came {
 }
 
 /// RAM at a chosen address, given back when dropped.
-struct Ram(u64);
+struct Ram(u64, u64);
 
 impl Drop for Ram {
     fn drop(&mut self) {
-        if let Err(why) = cpu::free(self.0, LEN) {
+        if let Err(why) = cpu::free(self.0, self.1) {
             println!("    the RAM at {:#x} is not given back: {why}", self.0);
         }
     }
@@ -56,7 +56,7 @@ impl Device<'_> {
         let at = range.at;
         step(&format!("RAM at {at:#x} for {}", range.name));
         let ram = match cpu::commit(at, LEN) {
-            Ok(()) => Ram(at),
+            Ok(()) => Ram(at, LEN),
             Err(why) => {
                 say(format!("    RAM at this address: NO, {why}"));
                 return came;
@@ -126,8 +126,64 @@ impl Device<'_> {
         refused_by(props.external_memory_properties.external_memory_features).map(Into::into)
     }
 
+    /// Tests back-to-back 16 MiB and coalesced startup shared-RAM capture-replay layouts alive at once.
+    pub fn share_startup_layout(&self, step: impl Fn(&str), say: impl Fn(String)) {
+        if self.host_memory.is_none() {
+            return;
+        }
+        let ram_areas = AREAS_AT + 512 * MIB;
+        let per_chunk: Vec<(&str, u64, u64)> = (0..4)
+            .map(|i| ("list memory", LISTS_AT + i * 16 * MIB, 16 * MIB))
+            .chain((0..6).map(|i| ("buffer area", ram_areas + i * 16 * MIB, 16 * MIB)))
+            .collect();
+        let coalesced = [("list memory", LISTS_AT, 64 * MIB), ("buffer areas", ram_areas, 96 * MIB), ("geometry pieces", 88 * GIB, 128 * MIB)];
+        for (title, specs) in [("back-to-back 16 MiB (list memory + buffer areas)", per_chunk.as_slice()), ("coalesced startup ranges (64 + 96 + 128 MiB)", coalesced.as_slice())] {
+            say(format!("  startup shared RAM, {title}:"));
+            let mut held_ram = Vec::new();
+            let mut held_vk = Vec::new();
+            let mut ok = 0usize;
+            for &(name, at, len) in specs {
+                step(&format!("startup shared RAM {name} {} MiB at {at:#x}", len >> 20));
+                let ram = match cpu::commit(at, len) {
+                    Ok(()) => Ram(at, len),
+                    Err(why) => {
+                        say(format!("    {at:#x} {name} ({} MiB): NO, RAM commit: {why}", len >> 20));
+                        continue;
+                    }
+                };
+                let types = match self.pointer_types(at) {
+                    Ok(types) => types,
+                    Err(why) => {
+                        say(format!("    {at:#x} {name} ({} MiB): NO, pointer types: {why}", len >> 20));
+                        continue;
+                    }
+                };
+                match self.import_len(at, len, types, true) {
+                    Ok((made, kind)) => {
+                        let outcome = Outcome::At(made.at);
+                        if outcome.is_at(at) {
+                            ok += 1;
+                        }
+                        say(format!("    {at:#x} {name} ({} MiB): {} [{kind}]", len >> 20, outcome.words(at)));
+                        held_vk.push(made);
+                        held_ram.push(ram);
+                    }
+                    Err(why) => say(format!("    {at:#x} {name} ({} MiB): NO, {why}", len >> 20)),
+                }
+            }
+            // Drop Vulkan buffers and imported memories before releasing host pages.
+            drop(held_vk);
+            drop(held_ram);
+            say(format!("    result: {ok} of {} ranges at their title addresses", specs.len()));
+        }
+    }
+
     /// The wish stands on the buffer alone: Vulkan allows none on memory that is imported.
     fn import(&self, at: u64, pointer_types: u32, wish: bool) -> Result<(Made<'_>, String), String> {
+        self.import_len(at, LEN, pointer_types, wish)
+    }
+
+    fn import_len(&self, at: u64, len: u64, pointer_types: u32, wish: bool) -> Result<(Made<'_>, String), String> {
         use vk::MemoryPropertyFlags as F;
         let raw = &self.raw;
         let kind = if wish { vk::BufferCreateFlags::DEVICE_ADDRESS_CAPTURE_REPLAY } else { vk::BufferCreateFlags::empty() };
@@ -136,7 +192,7 @@ impl Device<'_> {
         }
         let mut external = vk::ExternalMemoryBufferCreateInfo::default().handle_types(RAM);
         let mut ask = vk::BufferOpaqueCaptureAddressCreateInfo::default().opaque_capture_address(at);
-        let mut info = vk::BufferCreateInfo::default().size(LEN).usage(usage()).push_next(&mut external);
+        let mut info = vk::BufferCreateInfo::default().size(len).usage(usage()).push_next(&mut external);
         let mut flags = vk::MemoryAllocateFlags::DEVICE_ADDRESS;
         if wish {
             info = info.flags(kind).push_next(&mut ask);
@@ -145,7 +201,7 @@ impl Device<'_> {
         let buffer = unsafe { raw.create_buffer(&info, None) }.map_err(failed("vkCreateBuffer"))?;
         let mut made = Made::of(raw, buffer);
         let needs = unsafe { raw.get_buffer_memory_requirements(buffer) };
-        if needs.size > LEN || !at.is_multiple_of(needs.alignment.max(1)) {
+        if needs.size > len || !at.is_multiple_of(needs.alignment.max(1)) {
             return Err(format!("the buffer wants {:#x} bytes on {:#x}", needs.size, needs.alignment));
         }
         let both = pointer_types & needs.memory_type_bits;
@@ -154,7 +210,7 @@ impl Device<'_> {
         let kind = kind.ok_or_else(|| format!("no CPU-visible memory type for both the pointer ({pointer_types:#x}) and the buffer ({:#x})", needs.memory_type_bits))?;
         let mut import = vk::ImportMemoryHostPointerInfoEXT::default().handle_type(RAM).host_pointer(at as *mut c_void);
         let mut flags = vk::MemoryAllocateFlagsInfo::default().flags(flags);
-        let info = vk::MemoryAllocateInfo::default().allocation_size(LEN).memory_type_index(kind as u32).push_next(&mut import).push_next(&mut flags);
+        let info = vk::MemoryAllocateInfo::default().allocation_size(len).memory_type_index(kind as u32).push_next(&mut import).push_next(&mut flags);
         made.memory = unsafe { raw.allocate_memory(&info, None) }.map_err(failed("vkAllocateMemory (import)"))?;
         unsafe { raw.bind_buffer_memory(buffer, made.memory, 0) }.map_err(failed("vkBindBufferMemory"))?;
         made.at = self.address(buffer);

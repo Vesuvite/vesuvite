@@ -366,6 +366,9 @@ fn shared(device: &Device<'_>, offers: &needs::Offers) -> Answer {
             came
         })
         .collect();
+    if offers.capture_replay && came.iter().all(|c| c.address) {
+        device.share_startup_layout(step, say);
+    }
     judged(&came, offers.capture_replay)
 }
 

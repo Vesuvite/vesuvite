@@ -29,6 +29,7 @@ mod line;
 mod live;
 mod ordered;
 mod rings;
+mod startup;
 
 pub(crate) use book::{Kind, Maker};
 use book::{Book, Buffer, Home, Rest, STEP, UNIT};
@@ -87,8 +88,8 @@ static RING_IN_USE: FaultCounter =
 
 /// What the pool asks of the layer around it.
 trait Card: Send + Sync {
-    /// Makes `[at, at + len)` memory of `home`'s kind; false if it could not (said, counted there).
-    fn area(&self, at: u64, len: u64, home: Home) -> bool;
+    /// Makes `[at, at + len)` memory of `home`'s kind, distinguishing card-address refusals from other errors.
+    fn area(&self, at: u64, len: u64, home: Home) -> Result<(), crate::fixed::MakeRefused>;
     /// Zeroes new memory the CPU has mapped; the card zeroes its own ahead of the first submission that follows.
     fn zero(&self, at: u64, len: u64);
     /// Lets `freed` go once no list and no submission of now can read its bytes.
@@ -106,18 +107,18 @@ trait Card: Send + Sync {
 struct Host;
 
 impl Card for Host {
-    fn area(&self, at: u64, len: u64, home: Home) -> bool {
+    fn area(&self, at: u64, len: u64, home: Home) -> Result<(), crate::fixed::MakeRefused> {
         let kind = match home {
             Home::Mapped => MemoryKind::CardMapped,
             Home::Ram => MemoryKind::Shared,
             Home::Card => MemoryKind::Card,
         };
-        let made = crate::fixed::make(Heap::Buffers, at, len, kind);
-        if made && home == Home::Mapped {
+        crate::fixed::make_checked(Heap::Buffers, at, len, kind)?;
+        if home == Home::Mapped {
             // Before any buffer there; all below is mapped too, or nobody's.
             wc::window(BUFFER_AREAS.at as usize, (at + len - BUFFER_AREAS.at) as usize);
         }
-        made
+        Ok(())
     }
     fn zero(&self, at: u64, len: u64) {
         // SAFETY: an area just made, which nobody else knows of yet, mapped at its address.
@@ -281,67 +282,67 @@ impl Pool {
 
     /// Makes an area of `home` and `len` bytes, unless another thread did since there were `had`. False if the window is used up or the memory could not be made.
     fn grow(&self, had: usize, home: Home, len: u64) -> bool {
+        const MAX_SKIP: u32 = 4;
         let _making = self.making.lock().unwrap_or_else(|e| e.into_inner());
         let (from, end) = self.addresses(home);
-        let (areas, at) = {
+        let (areas, mut at) = {
             let book = self.book();
             (book.areas(), book.end(from, end))
         };
         if areas != had {
             return true;
         }
-        if at >= end || len > end - at {
-            return false;
-        }
-        let began = Instant::now();
-        let made = self.card.area(at, len, home);
-        self.counts.longest_make_us.fetch_max(began.elapsed().as_micros() as u64, Relaxed);
-        if made {
-            if home == Home::Card {
-                closed::add(at, len);
-            } else {
-                // Before it stands behind another: what is read there must be zero.
-                self.card.zero(at, len);
+        let max_tries = if home == Home::Mapped { 1 } else { 1 + MAX_SKIP };
+        for attempt in 0..max_tries {
+            if at >= end || len > end - at {
+                return false;
             }
-            let areas = {
-                let mut book = self.book();
-                book.add(at, len, home);
-                self.live.area(self.place(at));
-                book.areas()
-            };
-            if IN_PLAY.load(Relaxed) {
-                let more = MORE.hit();
-                let ahead = self.making_ahead.load(Relaxed);
-                tracing::info!(?home, mb = len >> 20, areas, ahead, ms = began.elapsed().as_secs_f64() * 1e3, more, "areas: one more than at the start");
-            }
-        } else if home == Home::Mapped {
-            self.no_more_mapped.store(true, Relaxed);
-        }
-        made
-    }
-
-    /// Makes the start's areas of what the CPU writes: mapped card memory, or RAM where `ram` is the way, and where the card gives none. The bytes of each; an error where RAM is the way and not all of it was made, as nothing else could take its place.
-    fn first_written(&self, ram: bool) -> Result<[u64; 2], String> {
-        let (wanted, len) = if self.small { (MAPPED_ON_SMALL, STEP_ON_SMALL) } else { (MAPPED_AT_START, UNIT) };
-        let home = if ram { Home::Ram } else { Home::Mapped };
-        self.no_more_mapped.store(ram, Relaxed);
-        for made in 0..wanted {
-            if !self.grow(made as usize, home, len) {
-                if ram {
-                    return Err(format!("{made} of the {wanted} areas of {} MiB of RAM for the title's buffers were made ({})", len >> 20, crate::fixed::why_not_made()));
+            let began = Instant::now();
+            match self.card.area(at, len, home) {
+                Ok(()) => {
+                    self.counts.longest_make_us.fetch_max(began.elapsed().as_micros() as u64, Relaxed);
+                    if home == Home::Card {
+                        closed::add(at, len);
+                    } else {
+                        // Before it stands behind another: what is read there must be zero.
+                        self.card.zero(at, len);
+                    }
+                    let areas = {
+                        let mut book = self.book();
+                        book.add(at, len, home);
+                        self.live.area(self.place(at));
+                        book.areas()
+                    };
+                    if attempt != 0 {
+                        tracing::warn!(?home, at = format_args!("{at:#x}"), len, skipped = attempt, "areas: placed new area past driver-refused card address(es)");
+                    }
+                    if IN_PLAY.load(Relaxed) {
+                        let more = MORE.hit();
+                        let ahead = self.making_ahead.load(Relaxed);
+                        tracing::info!(?home, mb = len >> 20, areas, ahead, ms = began.elapsed().as_secs_f64() * 1e3, more, "areas: one more than at the start");
+                    }
+                    return true;
                 }
-                tracing::error!(made, wanted, "areas: the card gave less memory the CPU can map; the rest of what the CPU writes goes to RAM");
-                break;
+                Err(err) if err.address_refused && home != Home::Mapped && attempt + 1 < max_tries => {
+                    tracing::warn!(
+                        ?home,
+                        at = format_args!("{at:#x}"),
+                        len,
+                        attempt = attempt + 1,
+                        why = crate::fixed::why_not_made(),
+                        "areas: driver refused card address; skipping to next slot"
+                    );
+                    at += len;
+                }
+                Err(_) => {
+                    if home == Home::Mapped {
+                        self.no_more_mapped.store(true, Relaxed);
+                    }
+                    return false;
+                }
             }
         }
-        let made = self.book().areas() as u64 * len;
-        if made != 0 {
-            return Ok(if ram { [0, made] } else { [made, 0] });
-        }
-        if !self.grow(0, Home::Ram, len) {
-            tracing::error!("areas: no memory at all could be mapped at their addresses; the title's buffers stay on the way they took before");
-        }
-        Ok([0, self.book().areas() as u64 * len])
+        false
     }
 
     /// The next area is made on a thread if `kind` has little left where it lies and what was freed there does not make up for it: with little memory only what the CPU writes, as each takes from the rest of the game.

@@ -80,8 +80,8 @@ pub(crate) fn taken_for_test() -> u64 {
 
 /// What the pool asks of the card.
 trait Card: Send + Sync {
-    /// Makes the segment at `at` in `kind`'s memory; false if it could not.
-    fn segment(&self, at: usize, kind: MemoryKind) -> bool;
+    /// Makes `[at, at + len)` in `kind`'s memory.
+    fn range(&self, at: usize, len: usize, kind: MemoryKind) -> Result<(), crate::fixed::MakeRefused>;
     /// Whether [`crate::fixed::ram_is_the_way`]: then no segment is asked of the card's memory.
     fn ram_alone(&self) -> bool;
     /// Lets `rest` go once no list and no submission of now can read its granules.
@@ -91,8 +91,8 @@ trait Card: Send + Sync {
 struct Host;
 
 impl Card for Host {
-    fn segment(&self, at: usize, kind: MemoryKind) -> bool {
-        crate::fixed::make(crate::fixed::Heap::List, at as u64, SEGMENT as u64, kind)
+    fn range(&self, at: usize, len: usize, kind: MemoryKind) -> Result<(), crate::fixed::MakeRefused> {
+        crate::fixed::make_checked(crate::fixed::Heap::List, at as u64, len as u64, kind)
     }
     fn ram_alone(&self) -> bool {
         crate::fixed::ram_is_the_way()
@@ -258,6 +258,27 @@ impl Pool {
         if n != had {
             return true;
         }
+        // Coalesce startup shared-RAM segments into one capture-replay buffer to avoid WDDM VA-table fragmentation.
+        if made.is_empty() && self.card.ram_alone() {
+            let count = 1 + BEHIND;
+            let total = count * SEGMENT;
+            match self.card.range(self.at, total, MemoryKind::Shared) {
+                Ok(()) => {
+                    // SAFETY: `total` bytes just made, mapped at `self.at`, written by nobody else yet.
+                    unsafe { zero(self.at as *mut u8, total) };
+                    made.extend(std::iter::repeat_n(true, count));
+                }
+                Err(err) if err.address_refused => {
+                    tracing::warn!(
+                        at = format_args!("{:#x}", self.at),
+                        len = total,
+                        why = crate::fixed::why_not_made(),
+                        "list memory: coalesced startup shared-RAM range refused by card address; falling back to per-segment ranges"
+                    );
+                }
+                Err(_) => return false,
+            }
+        }
         while made.len() <= n + BEHIND {
             let Some(in_ram) = self.make(made.len()) else { return false };
             made.push(in_ram);
@@ -274,8 +295,8 @@ impl Pool {
     fn make(&self, n: usize) -> Option<bool> {
         let at = self.at + n * SEGMENT;
         let ram_alone = self.card.ram_alone();
-        let in_ram = n < SEGMENTS && (n != 0 || ram_alone || !self.card.segment(at, MemoryKind::CardMapped));
-        if n == SEGMENTS || in_ram && !self.card.segment(at, MemoryKind::Shared) {
+        let in_ram = n < SEGMENTS && (n != 0 || ram_alone || self.card.range(at, SEGMENT, MemoryKind::CardMapped).is_err());
+        if n == SEGMENTS || in_ram && self.card.range(at, SEGMENT, MemoryKind::Shared).is_err() {
             return None;
         }
         if in_ram && n == 0 && !ram_alone {
