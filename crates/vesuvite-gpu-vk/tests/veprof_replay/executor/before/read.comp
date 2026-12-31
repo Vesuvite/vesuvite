@@ -1,0 +1,13 @@
+#version 460
+#extension GL_EXT_samplerless_texture_functions : require
+// Reads rows `from` to `from + size` of an image and leaves nothing behind.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(push_constant) uniform P { uvec2 from; uvec2 size; } p;
+layout(set = 0, binding = 0) uniform texture2D image;
+layout(set = 0, binding = 1) buffer Out { uint seen; } o;
+void main() {
+    if (any(greaterThanEqual(gl_GlobalInvocationID.xy, p.size))) return;
+    vec4 c = texelFetch(image, ivec2(p.from + gl_GlobalInvocationID.xy), 0);
+    // Never true for what the images hold, and unknown to the driver.
+    if (c.x + c.y + c.z + c.w == 7.25e30) o.seen = 1;
+}

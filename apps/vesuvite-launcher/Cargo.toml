@@ -1,0 +1,50 @@
+[package]
+name = "vesuvite-launcher"
+description = "Player-first desktop launcher for vesuvite: local title folder, shader setup, play, settings and redacted reports."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "vesuvite_launcher"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vesuvite-launcher"
+path = "src/main.rs"
+
+[features]
+diagnostics = []
+
+[dependencies]
+vesuvite-core.workspace = true
+ash.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+blake3.workspace = true
+eframe = { version = "0.33.3", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+egui = { version = "0.33.3", default-features = false }
+rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+winit = { version = "0.30.12", default-features = false, features = ["wayland-dlopen", "wayland-csd-adwaita"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO"] }
+
+[dev-dependencies]
+vesuvite-perf.workspace = true
+vesuvite-perf-format.workspace = true
+vesuvite-game.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,1 @@
+{ local: pidfd_spawnp; pidfd_getpid; };

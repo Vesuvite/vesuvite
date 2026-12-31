@@ -1,0 +1,27 @@
+#version 460
+#extension GL_EXT_nonuniform_qualifier : require
+#extension GL_EXT_samplerless_texture_functions : require
+// What a program of the records interface reads through every array of buffers of the final set 0, by slots its push data names (records_plain_tests.rs). glslangValidator --target-env vulkan1.3
+layout(local_size_x = 1) in;
+layout(push_constant) uniform Push { uint w[64]; } pc;
+layout(set = 0, binding = 2, std430) buffer View { uint v[]; } views[];
+layout(set = 0, binding = 3) uniform utextureBuffer typed[];
+layout(set = 0, binding = 6, r32ui) uniform uimageBuffer stores[];
+layout(set = 0, binding = 7) uniform Window { uvec4 v[4096]; } windows[6144];
+
+// A fixed place, so that lost words write a wrong number and not to a wild address.
+const uint ROWS_SLOT = 299;
+
+void main() {
+    uint to = min(pc.w[5], 31) * 8;
+    // The first word of each, its size, and a typed store the next dispatch finds.
+    views[ROWS_SLOT].v[to + 0] = views[pc.w[8]].v[pc.w[12]];
+    views[ROWS_SLOT].v[to + 1] = uint(views[pc.w[8]].v.length());
+    views[ROWS_SLOT].v[to + 2] = texelFetch(typed[pc.w[9]], int(pc.w[12])).x;
+    views[ROWS_SLOT].v[to + 3] = uint(textureSize(typed[pc.w[9]]));
+    views[ROWS_SLOT].v[to + 4] = imageLoad(stores[pc.w[10]], int(pc.w[12])).x;
+    views[ROWS_SLOT].v[to + 5] = uint(imageSize(stores[pc.w[10]]));
+    views[ROWS_SLOT].v[to + 6] = windows[min(pc.w[11], 6143)].v[pc.w[13]].y;
+    views[ROWS_SLOT].v[to + 7] = 0x600D;
+    imageStore(stores[pc.w[10]], int(pc.w[12]), uvec4(pc.w[14]));
+}

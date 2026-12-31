@@ -1,0 +1,66 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp driver_floats.comp -o driver_floats.comp.spv
+// What the driver's compiler does with float operations SPIR-V leaves open or allows to fold, against integer arithmetic it cannot confuse.
+// Inputs at start: every sign and exponent, every upper mantissa half with the rounding edges of a binary16 below it. The card test takes every float, 2^25 a part. Counts what differs.
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
+#extension GL_EXT_spirv_intrinsics : require
+
+spirv_execution_mode(extensions = ["SPV_KHR_float_controls"], capabilities = [4466], 4461, 32);
+
+layout(local_size_x = 1024, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) buffer Found { uint groups; uint casts; uint halves; };
+
+layout(push_constant) uniform Push { uvec2 found; uint part; uint every; } pc;
+
+const uint EDGES[8] = uint[](0x0000u, 0x0001u, 0x0800u, 0x0fffu, 0x1000u, 0x1001u, 0x1555u, 0x1fffu);
+
+bool nan(uint b) { return (b & 0x7fffffffu) > 0x7f800000u; }
+
+// The whole part of the magnitude; `limit` from 2^bits on.
+uint whole(uint b, uint bits, uint limit) {
+    uint e = b >> 23 & 255u, m = b & 0x7fffffu | 0x800000u;
+    if (e < 127u) return 0u;
+    uint up = e - 127u;
+    return up >= bits ? limit : up >= 23u ? m << up - 23u : m >> 23u - up;
+}
+
+uint to_uint(uint b) { return nan(b) || b >> 31 != 0u ? 0u : whole(b, 32u, 0xffffffffu); }
+
+uint to_int(uint b) {
+    if (nan(b)) return 0u;
+    bool below = b >> 31 != 0u;
+    uint n = whole(b, 31u, below ? 0x80000000u : 0x7fffffffu);
+    return below ? 0u - n : n;
+}
+
+// Rounded to a binary16, ties to even, and back to the bits of a binary32; not for a NaN.
+uint half_value(uint b) {
+    uint sign = b & 0x80000000u, a = b & 0x7fffffffu;
+    if (a >= 0x477ff000u) return sign | 0x7f800000u;
+    // The last place a binary16 keeps: 13 bits below a normal's mantissa, 2^-24 below 2^-14.
+    uint e = a >> 23, drop = e >= 113u ? 13u : 126u - e;
+    if (e < 102u) return sign;
+    uint m = a & 0x7fffffu | 0x800000u, kept = m >> drop, rest = m & (1u << drop) - 1u, tie = 1u << drop - 1u;
+    if (rest > tie || rest == tie && (kept & 1u) != 0u) kept++;
+    if (kept == 0u) return sign;
+    // kept * 2^(e - 150 + drop)
+    uint top = uint(findMSB(kept));
+    return sign | (e - 23u + drop + top) << 23 | kept << 23u - top & 0x7fffffu;
+}
+
+void main() {
+    uint i = gl_GlobalInvocationID.x, b = pc.every != 0u ? pc.part << 25 | i : i << 13 | EDGES[i >> 19 & 7u];
+    float x = uintBitsToFloat(b);
+    Found found = Found(pc.found);
+    // Groups, not inputs: 2^32 of those would count to 0, as if nothing had run.
+    if (gl_LocalInvocationIndex == 0u) atomicAdd(found.groups, 1u);
+    if (uint(x) != to_uint(b) || uint(int(x)) != to_int(b)) atomicAdd(found.casts, 1u);
+    // A card address has fewer than 56 bits, which the compiler does not know.
+    uint zero = pc.found.y >> 24;
+    float r = unpackHalf2x16(uint(float16BitsToUint16(float16_t(x))) | zero).x;
+    if (nan(b) ? !nan(floatBitsToUint(r)) : floatBitsToUint(r) != half_value(b)) atomicAdd(found.halves, 1u);
+}

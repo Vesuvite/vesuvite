@@ -1,0 +1,4 @@
+# e4a9f58e3acfcf7b.compute.hlsl: console immediate sampler s0 for projected decals.
+# host user-data words, pinned to the layout the replacement was compiled against
+user 8 group-base
+sampler 0 00000092 00c00000 14500000 00000000

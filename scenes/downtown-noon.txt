@@ -1,0 +1,16 @@
+# A busy downtown street at noon in the sun: a picture, then a 30 s recording. The crowd differs from run to run.
+# The steps are explained in docs/scenes.md. The place is PengVIn's first tour stop.
+# Weather and time first: each has the game load anew (31 MB when they came after the place).
+weather am_sunny
+clock 12:00
+player hide
+go busydowntown -652.87 -182.82 2.39 -
+# The streets fill up again after the teleport.
+wait 20
+clock 12:00
+load
+shot noon
+record start
+wait 30
+record stop
+exit

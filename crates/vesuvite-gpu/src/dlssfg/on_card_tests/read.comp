@@ -1,0 +1,31 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp read.comp -o read.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+#extension GL_EXT_nonuniform_qualifier : require
+#extension GL_EXT_samplerless_texture_functions : require
+
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform texture2D textures[];
+layout(buffer_reference, std430, buffer_reference_align = 4) writeonly buffer Words {
+    float words[];
+};
+// Words 0 and 1 are the head of every push of the records interface, and stay 0.
+layout(push_constant) uniform Push {
+    uint words[64];
+} push;
+
+// Three words a texel: the depth, and the two of the motion vector.
+void main() {
+    ivec2 size = textureSize(textures[push.words[2]], 0);
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(at, size))) {
+        return;
+    }
+    Words to = Words(uvec2(push.words[4], push.words[5]));
+    uint word = 3u * uint(at.y * size.x + at.x);
+    vec2 vector = texelFetch(textures[push.words[3]], at, 0).xy;
+    to.words[word] = texelFetch(textures[push.words[2]], at, 0).x;
+    to.words[word + 1u] = vector.x;
+    to.words[word + 2u] = vector.y;
+}

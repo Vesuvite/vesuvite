@@ -1,0 +1,35 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp read.comp -o read.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+#extension GL_EXT_nonuniform_qualifier : require
+#extension GL_EXT_samplerless_texture_functions : require
+
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform utexture2D textures[];
+layout(set = 0, binding = 4) uniform sampler samplers[];
+layout(buffer_reference, std430, buffer_reference_align = 4) writeonly buffer Words {
+    uint words[];
+};
+// Words 0 and 1 are the head of every push of the records interface, and stay 0.
+layout(push_constant) uniform Push {
+    uint words[64];
+} push;
+
+uint packed(uvec4 v) {
+    return v.x | v.y << 8 | v.z << 16 | v.w << 24;
+}
+
+// Two words a texel: the fetched components, and the green of the four texels a gather there takes.
+void main() {
+    ivec2 size = textureSize(textures[push.words[2]], 0);
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(at, size))) {
+        return;
+    }
+    Words to = Words(uvec2(push.words[4], push.words[5]));
+    uint word = 2u * uint(at.y * size.x + at.x);
+    vec2 corner = vec2(at + 1) / vec2(size);
+    to.words[word] = packed(texelFetch(textures[push.words[2]], at, 0));
+    to.words[word + 1u] = packed(textureGather(usampler2D(textures[push.words[2]], samplers[push.words[3]]), corner, 1));
+}

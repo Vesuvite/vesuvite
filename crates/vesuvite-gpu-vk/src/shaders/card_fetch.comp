@@ -1,0 +1,69 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp card_fetch.comp -o card_fetch.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer SrcBuf { uint d[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) coherent buffer RwBuf { uint d[]; };
+
+layout(push_constant) uniform Push {
+    uint64_t now_va;
+    uint64_t differs_va;
+    uint64_t table_va;
+    uint64_t fetched_va;
+    uint first;
+    uint skew;
+    uint size;
+    uint pieces;
+    uint out_at;
+    uint landed;
+    uint slots;
+    uint groups;
+} pc;
+
+const uint SLOT_BYTES = 65552u;
+
+shared uint ticket;
+
+void main() {
+    uint gx = gl_WorkGroupID.x;
+    uint t = gl_LocalInvocationIndex;
+    SrcBuf now_buf = SrcBuf(pc.now_va);
+    RwBuf differs = RwBuf(pc.differs_va);
+    RwBuf table = RwBuf(pc.table_va);
+    RwBuf fetched = RwBuf(pc.fetched_va);
+    for (uint i = gx; i < pc.pieces; i += pc.groups) {
+        if (t == 0u) {
+            uint entry = 0xFFFFFFFFu;
+            if (differs.d[pc.out_at / 4u + i] != 0u) {
+                entry = atomicAdd(table.d[0], 1u);
+            }
+            table.d[1u + pc.out_at / 4u + i] = entry;
+            ticket = entry;
+        }
+        barrier();
+        uint k = ticket;
+        barrier();
+        if (k != 0xFFFFFFFFu && (k - pc.landed) < pc.slots) {
+            uint piece = pc.first + i;
+            uint lo = piece * 65536u;
+            lo = lo > pc.skew ? lo - pc.skew : 0u;
+            uint hi = min((piece + 1u) * 65536u - pc.skew, pc.size);
+            lo = lo & ~15u;
+            hi = (hi + 15u) & ~15u;
+            uint into = (k % pc.slots) * (SLOT_BYTES / 4u);
+            for (uint at = lo + t * 16u; at < hi; at += 1024u) {
+                uint w = at / 4u;
+                uint d = into + (at - lo) / 4u;
+                fetched.d[d] = now_buf.d[w];
+                fetched.d[d + 1u] = now_buf.d[w + 1u];
+                fetched.d[d + 2u] = now_buf.d[w + 2u];
+                fetched.d[d + 3u] = now_buf.d[w + 3u];
+            }
+        }
+    }
+    // No-op statement: reproduces the unused 65552 constant present in the checked-in SPIR-V.
+    SLOT_BYTES;
+}

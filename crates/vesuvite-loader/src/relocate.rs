@@ -1,0 +1,786 @@
+//! Static data of the title's moved out of its image, with room behind it.
+//!
+//! A table the title's code indexes has the size its build gave it, and its
+//! neighbours in `.data` begin where it ends. To give it more elements it
+//! is moved: a block of ours near the image takes its bytes, zeroes follow
+//! them, and every instruction that addresses the table is aimed at the
+//! block. The elements the title knows keep their places relative to each
+//! other, so code that names one of them by its own address (an unrolled
+//! loop over all of them) is as right as it was.
+//!
+//! What addresses a table is found in the code itself, not listed by the
+//! caller: x86-64 code reaches static data through a RIP-relative operand,
+//! so every 32-bit field of the code that, read as such a displacement,
+//! lands in a moved range is a candidate, and the instruction around it
+//! (decoded from the start of its function, which the image's function
+//! table gives) says whether it is one. The caller says how many
+//! references each range has in the build it was written for; with another
+//! count nothing is moved. The same holds if anything else could reach a
+//! range: an absolute pointer the image's relocations name, or an operand
+//! that carries the range's offset from the image base as a displacement.
+//!
+//! What this cannot see is a range reached from an address outside it (a
+//! member of a larger object, addressed from the object's start), and
+//! pointers the title computes at run time and keeps: the caller answers
+//! for those ([`Moved::extra`] takes the first kind, site by site).
+
+use std::ops::Range;
+
+use iced_x86::{Decoder, DecoderOptions, Instruction, OpKind, Register};
+use vesuvite_pe::layout::{self, dir};
+use vesuvite_pe::{RelocKind, walk_base_relocs};
+#[cfg(windows)]
+use windows_sys::Win32::System::Diagnostics::Debug::FlushInstructionCache;
+#[cfg(windows)]
+use windows_sys::Win32::System::Memory::{PAGE_EXECUTE_READWRITE, VirtualProtect};
+#[cfg(windows)]
+use windows_sys::Win32::System::Threading::GetCurrentProcess;
+
+/// A range of the image's data to move.
+#[derive(Debug, Clone, Copy)]
+pub struct Moved {
+    /// Where it is in the image, and its length there.
+    pub rva: u32,
+    pub len: u32,
+    /// The bytes it gets in the block of ours, `len` or more: the rest is
+    /// zeroes behind it.
+    pub room: u32,
+    /// How many instructions of the build address it.
+    pub sites: u32,
+    /// Instructions that reach it from an address outside it: the offset in
+    /// the image of each one's RIP-relative operand's instruction. Each
+    /// must use the address it forms for this range and nothing else.
+    pub extra: &'static [u32],
+    /// Displacements that reach it from a register holding an address
+    /// outside it (`[object + index * n + disp]`, the object staying where
+    /// it is): the offset in the image of each 32-bit field, and its value.
+    pub fields: &'static [(u32, i32)],
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum MoveError {
+    #[error("the image's headers, sections or relocations cannot be read")]
+    Headers,
+    #[error("range {0} (title+{1:#x}) is not inside one readable section of the image")]
+    Unreadable(usize, u32),
+    #[error("range {0} (title+{1:#x}) has {2} references in this image, not {3}")]
+    Sites(usize, u32, u32, u32),
+    #[error("an absolute pointer at title+{0:#x} points into range {1}")]
+    Pointer(u32, usize),
+    #[error("the operand at title+{0:#x} may address range {1} from the image base")]
+    ImageRelative(u32, usize),
+    #[error("the instruction at title+{0:#x} named for range {1} has no RIP-relative operand")]
+    Extra(u32, usize),
+    #[error("no room near the image for {0:#x} bytes")]
+    NoRoom(usize),
+    #[error("the block of ours is out of reach of the reference at title+{0:#x}")]
+    Reach(u32),
+    #[error("the code at title+{0:#x} cannot be made writable")]
+    Protect(u32),
+}
+
+/// What the image's headers say that the search needs.
+struct Layout {
+    /// Executable sections, as offsets in the image, sorted; each is also readable.
+    code: Vec<Range<u32>>,
+    /// Readable sections, sorted: outside them and the headers the image may be inaccessible.
+    readable: Vec<Range<u32>>,
+    /// The function table: (begin, end), sorted.
+    functions: Vec<(u32, u32)>,
+    /// Offsets in the image of its absolute 64-bit pointers, each inside a readable section.
+    pointers: Vec<u32>,
+}
+
+/// The first page of a mapped image, which always holds its headers' start.
+const HEADER_PAGE: u32 = 0x1000;
+const SECTION_HEADER_SIZE: usize = 40;
+const SCN_MEM_EXECUTE: u32 = 0x2000_0000;
+const SCN_MEM_READ: u32 = 0x4000_0000;
+
+/// The section of `sections` (sorted) that holds all of `[start, start + len)`.
+fn within(sections: &[Range<u32>], start: u32, len: u32) -> Option<Range<u32>> {
+    let end = start.checked_add(len)?;
+    let i = sections.partition_point(|s| s.start <= start);
+    let section = sections.get(i.checked_sub(1)?)?;
+    (end <= section.end).then(|| section.clone())
+}
+
+/// Safety: `range` is readable memory of the image at `base` for as long as the slice is used.
+unsafe fn image_bytes<'a>(base: usize, range: Range<u32>) -> &'a [u8] {
+    let len = range.end.saturating_sub(range.start) as usize;
+    // SAFETY: by contract.
+    unsafe { std::slice::from_raw_parts((base + range.start as usize) as *const u8, len) }
+}
+
+/// # Safety
+/// `base` is a mapped PE32+ image.
+unsafe fn layout(base: usize) -> Option<Layout> {
+    // SAFETY: a mapped image's first page is its readable headers.
+    let head = unsafe { image_bytes(base, 0..HEADER_PAGE) };
+    if head.get(..2)? != b"MZ" {
+        return None;
+    }
+    let pe = layout::file_header_offset(head)?.checked_sub(layout::NT_SIGNATURE_SIZE)?;
+    let optional = layout::optional_header_offset(head)?;
+    if layout::read_u32(head, pe)? != 0x4550 || read_u16(head, optional)? != 0x20B {
+        return None;
+    }
+    let size_of_image = layout::read_u32(head, optional.checked_add(56)?)?;
+    let size_of_headers = layout::read_u32(head, optional.checked_add(60)?)?;
+    let count = usize::from(read_u16(head, pe.checked_add(6)?)?);
+    let first = optional.checked_add(usize::from(read_u16(head, pe.checked_add(20)?)?))?;
+    let table_end = first.checked_add(count.checked_mul(SECTION_HEADER_SIZE)?)?;
+    if table_end > size_of_headers as usize || size_of_headers > size_of_image {
+        return None;
+    }
+    // SAFETY: the headers are mapped readable up to SizeOfHeaders, checked to be inside the image.
+    let headers = unsafe { image_bytes(base, 0..size_of_headers) };
+    let u32_at = |at: usize| layout::read_u32(headers, at);
+
+    let mut code = Vec::new();
+    let mut readable = Vec::new();
+    let mut prev_end = size_of_headers;
+    for s in 0..count {
+        let at = first + SECTION_HEADER_SIZE * s;
+        let (virtual_size, start) = (u32_at(at + 8)?, u32_at(at + 12)?);
+        let (raw_size, flags) = (u32_at(at + 16)?, u32_at(at + 36)?);
+        let extent = if virtual_size > 0 {
+            virtual_size
+        } else {
+            raw_size
+        };
+        let end = start
+            .checked_add(extent)
+            .filter(|&e| e <= size_of_image && start >= prev_end)?;
+        prev_end = end;
+        if extent == 0 {
+            continue;
+        }
+        let is_readable = flags & SCN_MEM_READ != 0;
+        if flags & SCN_MEM_EXECUTE != 0 {
+            if !is_readable {
+                return None;
+            }
+            code.push(start..end);
+        }
+        if is_readable {
+            readable.push(start..end);
+        }
+    }
+
+    let directory = |i: usize| -> Option<Option<Range<u32>>> {
+        let Some(at) = layout::data_directory_offset(headers, i) else {
+            return Some(None);
+        };
+        if at.checked_add(8)? > first {
+            return None;
+        }
+        let (rva, size) = (u32_at(at)?, u32_at(at + 4)?);
+        if size == 0 {
+            return Some(None);
+        }
+        within(&readable, rva, size).map(|_| Some(rva..rva + size))
+    };
+    let mut functions = Vec::new();
+    if let Some(range) = directory(dir::EXCEPTION)? {
+        // SAFETY: inside one readable section, checked above.
+        let table = unsafe { image_bytes(base, range) };
+        functions.reserve(table.len() / 12);
+        for entry in table.chunks_exact(12) {
+            let (b, e) = (layout::read_u32(entry, 0)?, layout::read_u32(entry, 4)?);
+            if e > size_of_image {
+                return None;
+            }
+            if b < e {
+                functions.push((b, e));
+            }
+        }
+        functions.sort_unstable();
+    }
+    let mut pointers = Vec::new();
+    if let Some(range) = directory(dir::BASERELOC)? {
+        // SAFETY: inside one readable section, checked above.
+        let relocations = unsafe { image_bytes(base, range) };
+        for r in walk_base_relocs(relocations, size_of_image).ok()? {
+            within(&readable, r.rva, r.kind.width())?;
+            if r.kind == RelocKind::Dir64 {
+                pointers.push(r.rva);
+            }
+        }
+    }
+    Some(Layout {
+        code,
+        readable,
+        functions,
+        pointers,
+    })
+}
+
+fn read_u16(data: &[u8], at: usize) -> Option<u16> {
+    Some(u16::from_le_bytes(
+        data.get(at..at.checked_add(2)?)?.try_into().ok()?,
+    ))
+}
+
+/// The range of `ranges` (sorted by offset) that holds `rva`.
+fn holder(ranges: &[(u32, u32, usize)], rva: u32) -> Option<usize> {
+    let i = ranges.partition_point(|&(begin, ..)| begin <= rva);
+    let (begin, len, index) = *ranges.get(i.checked_sub(1)?)?;
+    (rva - begin < len).then_some(index)
+}
+
+/// A reference found in the code: the displacement field (its offset in
+/// the image), and the range it lands in.
+#[derive(Debug, Clone, Copy)]
+pub struct Site {
+    pub field: u32,
+    pub range: usize,
+}
+
+/// Decodes `[begin, end)` of the image and calls `each` with every
+/// instruction. Padding between functions is skipped, and after bytes that
+/// are no instruction the decoding goes on one byte further (code outside
+/// the function table lies between its functions with nothing to say where
+/// it starts).
+///
+/// # Safety
+/// The range is mapped code of the image at `base`.
+unsafe fn decode(
+    base: usize,
+    begin: u32,
+    end: u32,
+    mut each: impl FnMut(&Instruction, &Decoder<'_>),
+) {
+    // SAFETY: by contract.
+    let bytes = unsafe {
+        std::slice::from_raw_parts((base + begin as usize) as *const u8, (end - begin) as usize)
+    };
+    let mut at = 0;
+    let mut ins = Instruction::default();
+    while at < bytes.len() {
+        if bytes[at] == 0xCC {
+            at += 1;
+            continue;
+        }
+        let mut decoder = Decoder::with_ip(
+            64,
+            &bytes[at..],
+            (base + begin as usize + at) as u64,
+            DecoderOptions::NONE,
+        );
+        let mut good = 0;
+        while decoder.can_decode() {
+            decoder.decode_out(&mut ins);
+            if ins.is_invalid() {
+                break;
+            }
+            each(&ins, &decoder);
+            good = decoder.position();
+        }
+        at += good.max(1);
+    }
+}
+
+/// Every reference of the image's code to the ranges of `moved`, checked
+/// against the counts `moved` gives, with the lowest and highest offset the
+/// ranges span and the image's executable sections.
+///
+/// # Safety
+/// `base` is a PE32+ image laid out as mapped.
+pub unsafe fn search(
+    base: usize,
+    moved: &[Moved],
+) -> Result<(Vec<Site>, u32, u32, Vec<Range<u32>>), MoveError> {
+    // SAFETY: a mapped image, by contract.
+    let layout = unsafe { layout(base) }.ok_or(MoveError::Headers)?;
+    for (i, m) in moved.iter().enumerate() {
+        if within(&layout.readable, m.rva, m.len).is_none() {
+            return Err(MoveError::Unreadable(i, m.rva));
+        }
+    }
+    let mut ranges: Vec<(u32, u32, usize)> = moved
+        .iter()
+        .enumerate()
+        .map(|(i, m)| (m.rva, m.len, i))
+        .collect();
+    ranges.sort_unstable();
+    let (lowest, highest) = match (ranges.first(), ranges.last()) {
+        (Some(first), Some(last)) => (first.0, last.0 + last.1),
+        _ => return Ok((Vec::new(), 0, 0, layout.code)),
+    };
+
+    for &at in &layout.pointers {
+        // SAFETY: a relocated pointer of the image.
+        let to = unsafe { ((base + at as usize) as *const u64).read_unaligned() };
+        if let Some(range) = to
+            .checked_sub(base as u64)
+            .and_then(|rva| holder(&ranges, u32::try_from(rva).ok()?))
+        {
+            return Err(MoveError::Pointer(at, range));
+        }
+    }
+
+    // Candidates: fields that as a RIP-relative displacement (with the
+    // 0, 1, 2 or 4 bytes of an immediate behind them) or as an offset from
+    // the image base land in a range.
+    let mut candidates: Vec<u32> = Vec::new();
+    for section in &layout.code {
+        // SAFETY: a readable code section of the mapped image.
+        let code = unsafe { image_bytes(base, section.clone()) };
+        for (i, w) in code.windows(4).enumerate() {
+            let value = u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
+            let next = section.start.wrapping_add(i as u32 + 4).wrapping_add(value);
+            // One compare for the common case: nowhere near.
+            if next.wrapping_sub(lowest.wrapping_sub(4)) >= highest - lowest + 4
+                && value.wrapping_sub(lowest) >= highest - lowest
+            {
+                continue;
+            }
+            if [0u32, 1, 2, 4]
+                .iter()
+                .any(|&tail| holder(&ranges, next.wrapping_add(tail)).is_some())
+                || holder(&ranges, value).is_some()
+            {
+                candidates.push(section.start + i as u32);
+            }
+        }
+    }
+
+    // The instructions around them, function by function.
+    let mut sites: Vec<Site> = Vec::new();
+    let mut counts = vec![0u32; moved.len()];
+    let mut done_until = 0u32;
+    let mut c = 0;
+    while c < candidates.len() {
+        let at = candidates[c];
+        if at < done_until {
+            c += 1;
+            continue;
+        }
+        let Some(section) = layout.code.iter().find(|s| s.contains(&at)) else {
+            c += 1;
+            continue;
+        };
+        let i = layout.functions.partition_point(|&(begin, _)| begin <= at);
+        let (begin, end) = match i.checked_sub(1).map(|i| layout.functions[i]) {
+            Some((begin, end)) if at < end => (begin.max(section.start), end.min(section.end)),
+            before => (
+                before.map_or(section.start, |(_, end)| end.max(section.start)),
+                layout
+                    .functions
+                    .get(i)
+                    .map_or(section.end, |&(begin, _)| begin.min(section.end)),
+            ),
+        };
+        let mut image_relative = None;
+        // SAFETY: code of the mapped image.
+        unsafe {
+            decode(base, begin, end, |ins, decoder| {
+                let rva = (ins.ip() - base as u64) as u32;
+                if (0..ins.op_count()).all(|op| ins.op_kind(op) != OpKind::Memory) {
+                    return;
+                }
+                let offsets = decoder.get_constant_offsets(ins);
+                if ins.is_ip_rel_memory_operand() {
+                    let to = ins.ip_rel_memory_address().wrapping_sub(base as u64);
+                    if let Some(range) = u32::try_from(to).ok().and_then(|to| holder(&ranges, to)) {
+                        if offsets.displacement_size() == 4 {
+                            sites.push(Site {
+                                field: rva + offsets.displacement_offset() as u32,
+                                range,
+                            });
+                            counts[range] += 1;
+                        }
+                    }
+                } else if ins.memory_base() != Register::None
+                    || ins.memory_index() != Register::None
+                {
+                    let displacement = ins.memory_displacement64();
+                    if offsets.displacement_size() == 4 {
+                        if let Some(range) = holder(&ranges, displacement as u32) {
+                            image_relative.get_or_insert((rva, range));
+                        }
+                    }
+                }
+            });
+        }
+        if let Some((rva, range)) = image_relative {
+            return Err(MoveError::ImageRelative(rva, range));
+        }
+        done_until = end;
+        c += 1;
+    }
+
+    for (i, m) in moved.iter().enumerate() {
+        if counts[i] != m.sites {
+            return Err(MoveError::Sites(i, m.rva, counts[i], m.sites));
+        }
+    }
+
+    // The instructions that reach a range from outside it, as the caller
+    // names them.
+    let mut outside: Vec<Site> = Vec::new();
+    for (range, m) in moved.iter().enumerate() {
+        for &at in m.extra {
+            let section = within(&layout.code, at, 1).ok_or(MoveError::Extra(at, range))?;
+            let mut field = None;
+            // SAFETY: at most 15 bytes of a readable code section.
+            unsafe {
+                let bytes = image_bytes(base, at..section.end.min(at.saturating_add(15)));
+                let mut decoder =
+                    Decoder::with_ip(64, bytes, (base + at as usize) as u64, DecoderOptions::NONE);
+                let ins = decoder.decode();
+                let offsets = decoder.get_constant_offsets(&ins);
+                if !ins.is_invalid()
+                    && ins.is_ip_rel_memory_operand()
+                    && offsets.displacement_size() == 4
+                {
+                    field = Some(at + offsets.displacement_offset() as u32);
+                }
+            }
+            outside.push(Site {
+                field: field.ok_or(MoveError::Extra(at, range))?,
+                range,
+            });
+        }
+        for &(field, value) in m.fields {
+            if within(&layout.code, field, 4).is_none() {
+                return Err(MoveError::Extra(field, range));
+            }
+            // SAFETY: four bytes of a readable code section.
+            if unsafe { ((base + field as usize) as *const i32).read_unaligned() } != value {
+                return Err(MoveError::Extra(field, range));
+            }
+            outside.push(Site { field, range });
+        }
+    }
+    sites.append(&mut outside);
+    Ok((sites, lowest, highest, layout.code))
+}
+
+/// Moves each range of `moved` to memory of ours near the image and aims
+/// the code that addresses it there. Returns where each range now is. On an
+/// error nothing was changed, but for `Protect`: a code section that cannot
+/// be made writable after others were, which leaves those aimed.
+///
+/// # Safety
+/// `base` is the title's image, mapped, of the build `moved` was written
+/// for; no title code runs yet, and none has run that could have kept an
+/// address inside a range.
+pub unsafe fn move_data(base: usize, moved: &[Moved]) -> Result<Vec<usize>, MoveError> {
+    // SAFETY: by contract.
+    let (sites, lowest, highest, code) = unsafe { search(base, moved) }?;
+    if moved.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    // The block: each range's bytes, zeroes behind them.
+    // A range keeps its address modulo 64: the code stores to some of them
+    // with instructions that fault on an address not aligned.
+    let span =
+        |m: &Moved| ((m.rva & 63) as usize + m.room.max(m.len) as usize).next_multiple_of(64);
+    let total: usize = moved.iter().map(span).sum();
+    #[cfg(windows)]
+    let block = crate::tls::near_block(base + lowest as usize, (highest - lowest) as usize, total)
+        .map_err(|_| MoveError::NoRoom(total))? as usize;
+    #[cfg(target_os = "linux")]
+    let block =
+        crate::linux::mmap::near_block(base + lowest as usize, (highest - lowest) as usize, total)
+            .map_err(|_| MoveError::NoRoom(total))? as usize;
+    let mut homes = Vec::with_capacity(moved.len());
+    let mut next = block;
+    for m in moved {
+        homes.push(next + (m.rva & 63) as usize);
+        next += span(m);
+    }
+    let aimed: Vec<(u32, i32)> = sites
+        .iter()
+        .map(|s| {
+            let delta = homes[s.range] as i64 - (base + moved[s.range].rva as usize) as i64;
+            // SAFETY: a displacement field of the image's code, found above.
+            let old = unsafe { ((base + s.field as usize) as *const i32).read_unaligned() };
+            i32::try_from(old as i64 + delta)
+                .map(|new| (s.field, new))
+                .map_err(|_| MoveError::Reach(s.field))
+        })
+        .collect::<Result<_, _>>()?;
+
+    // SAFETY: the image's code, made writable section by section for the
+    // fields found in it and given its protection back; the ranges' bytes
+    // copied before any instruction can address the block; no title code
+    // runs, by contract.
+    unsafe {
+        for (m, &home) in moved.iter().zip(&homes) {
+            std::ptr::copy_nonoverlapping(
+                (base + m.rva as usize) as *const u8,
+                home as *mut u8,
+                m.len as usize,
+            );
+        }
+        for section in &code {
+            let start = base + section.start as usize;
+            #[cfg(windows)]
+            {
+                let mut old = 0u32;
+                if VirtualProtect(
+                    start as *const _,
+                    section.len(),
+                    PAGE_EXECUTE_READWRITE,
+                    &mut old,
+                ) == 0
+                {
+                    return Err(MoveError::Protect(section.start));
+                }
+                for &(field, new) in aimed.iter().filter(|(field, _)| section.contains(field)) {
+                    ((base + field as usize) as *mut i32).write_unaligned(new);
+                }
+                VirtualProtect(start as *const _, section.len(), old, &mut old);
+                FlushInstructionCache(GetCurrentProcess(), start as *const _, section.len());
+            }
+            #[cfg(target_os = "linux")]
+            {
+                let page = start & !0xFFF;
+                let span = (start + section.len()).next_multiple_of(0x1000) - page;
+                if libc::mprotect(
+                    page as *mut libc::c_void,
+                    span,
+                    libc::PROT_READ | libc::PROT_WRITE | libc::PROT_EXEC,
+                ) != 0
+                {
+                    return Err(MoveError::Protect(section.start));
+                }
+                for &(field, new) in aimed.iter().filter(|(field, _)| section.contains(field)) {
+                    ((base + field as usize) as *mut i32).write_unaligned(new);
+                }
+                libc::mprotect(
+                    page as *mut libc::c_void,
+                    span,
+                    libc::PROT_READ | libc::PROT_EXEC,
+                );
+            }
+        }
+    }
+    tracing::debug!(
+        ranges = moved.len(),
+        references = aimed.len(),
+        block = format_args!("{block:#x}"),
+        bytes = total,
+        "title data: moved"
+    );
+    Ok(homes)
+}
+
+/// The end of each function of `starts` (offsets in the image), from the
+/// image's function table, or for a leaf function (which the table does
+/// not have) from its first `ret`; `None` where neither gives one.
+///
+/// # Safety
+/// `base` is a mapped PE32+ image.
+pub unsafe fn function_ends(base: usize, starts: &[u32]) -> Vec<Option<u32>> {
+    // SAFETY: by contract.
+    let Some(layout) = (unsafe { layout(base) }) else {
+        return vec![None; starts.len()];
+    };
+    starts
+        .iter()
+        .map(|&start| {
+            let i = layout
+                .functions
+                .partition_point(|&(begin, _)| begin < start);
+            if let Some(&(begin, end)) = layout.functions.get(i).filter(|f| f.0 == start) {
+                // Callers decode `[start, end)`: a table entry counts only inside one executable section.
+                return within(&layout.code, begin, end - begin).map(|_| end);
+            }
+            // A leaf function has no entry: it ends with its first `ret`, if no function of the table lies in between.
+            let section = within(&layout.code, start, 1)?;
+            let limit = layout
+                .functions
+                .get(i)
+                .map_or(u32::MAX, |&(begin, _)| begin)
+                .min(start.saturating_add(256))
+                .min(section.end);
+            layout
+                .functions
+                .get(i.wrapping_sub(1))
+                .is_none_or(|&(_, end)| end <= start)
+                .then_some(())?;
+            // SAFETY: inside one readable code section, checked above.
+            let bytes = unsafe { image_bytes(base, start..limit) };
+            let mut decoder = Decoder::with_ip(64, bytes, start as u64, DecoderOptions::NONE);
+            while decoder.can_decode() {
+                let ins = decoder.decode();
+                if ins.is_invalid() {
+                    return None;
+                }
+                if ins.mnemonic() == iced_x86::Mnemonic::Ret {
+                    return Some(ins.next_ip() as u32);
+                }
+            }
+            None
+        })
+        .collect()
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    const PAGE: usize = 0x1000;
+    const IMAGE_LEN: usize = 4 * PAGE;
+    const TEXT: u32 = 0x1000;
+    const GAP: u32 = 0x2000;
+    const DATA: u32 = 0x3000;
+    const PDATA: u32 = 0x3100;
+    const RELOCS: u32 = 0x3200;
+    const MOVED: Moved = Moved {
+        rva: DATA,
+        len: 8,
+        room: 16,
+        sites: 1,
+        extra: &[],
+        fields: &[],
+    };
+
+    /// Headers, `.text`, a `PROT_NONE` page outside every section, then `.data` holding `.pdata` and `.reloc`.
+    struct GapImage(usize);
+
+    impl GapImage {
+        fn map(reloc_page: u32, pdata_end: u32) -> Self {
+            // SAFETY: a fresh private anonymous mapping.
+            let base = unsafe {
+                libc::mmap(
+                    std::ptr::null_mut(),
+                    IMAGE_LEN,
+                    libc::PROT_READ | libc::PROT_WRITE,
+                    libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
+                    -1,
+                    0,
+                )
+            };
+            assert_ne!(base, libc::MAP_FAILED);
+            let image = GapImage(base as usize);
+            let opt = 0x98;
+            let dir = |i: u32| opt + 0x70 + 8 * i;
+            image.put(0, b"MZ");
+            image.put(0x3C, &0x80u32.to_le_bytes());
+            image.put(0x80, b"PE\0\0");
+            image.put(0x84, &0x8664u16.to_le_bytes());
+            image.put(0x86, &2u16.to_le_bytes());
+            image.put(0x94, &0xF0u16.to_le_bytes());
+            image.put(opt, &0x020Bu16.to_le_bytes());
+            image.put(opt + 0x38, &(IMAGE_LEN as u32).to_le_bytes());
+            image.put(opt + 0x3C, &0x400u32.to_le_bytes());
+            image.put(opt + 0x6C, &16u32.to_le_bytes());
+            image.put(dir(3), &PDATA.to_le_bytes());
+            image.put(dir(3) + 4, &12u32.to_le_bytes());
+            image.put(dir(5), &RELOCS.to_le_bytes());
+            image.put(dir(5) + 4, &12u32.to_le_bytes());
+            let sections = [
+                (b".text\0\0\0", TEXT, 0x100u32, 0x6000_0020u32),
+                (b".data\0\0\0", DATA, 0x1000, 0xC000_0040),
+            ];
+            for (i, (name, rva, size, flags)) in sections.into_iter().enumerate() {
+                let at = 0x188 + 40 * i as u32;
+                image.put(at, name);
+                image.put(at + 8, &size.to_le_bytes());
+                image.put(at + 12, &rva.to_le_bytes());
+                image.put(at + 36, &flags.to_le_bytes());
+            }
+            image.put(TEXT, &[0x8B, 0x05, 0xFA, 0x1F, 0x00, 0x00, 0xC3]);
+            image.put(DATA + 0x10, &(image.0 as u64 + 0x3800).to_le_bytes());
+            image.put(PDATA, &TEXT.to_le_bytes());
+            image.put(PDATA + 4, &pdata_end.to_le_bytes());
+            image.put(RELOCS, &reloc_page.to_le_bytes());
+            image.put(RELOCS + 4, &12u32.to_le_bytes());
+            image.put(RELOCS + 8, &0xA010u16.to_le_bytes());
+            let prots = [
+                libc::PROT_READ,
+                libc::PROT_READ | libc::PROT_EXEC,
+                libc::PROT_NONE,
+                libc::PROT_READ,
+            ];
+            for (page, prot) in prots.into_iter().enumerate() {
+                // SAFETY: a page of the mapping above.
+                let at = (image.0 + page * PAGE) as *mut libc::c_void;
+                assert_eq!(unsafe { libc::mprotect(at, PAGE, prot) }, 0);
+            }
+            image
+        }
+
+        fn put(&self, at: u32, bytes: &[u8]) {
+            assert!(at as usize + bytes.len() <= IMAGE_LEN);
+            // SAFETY: inside the mapping, still writable while it is built.
+            unsafe {
+                std::ptr::copy_nonoverlapping(
+                    bytes.as_ptr(),
+                    (self.0 + at as usize) as *mut u8,
+                    bytes.len(),
+                )
+            };
+        }
+    }
+
+    impl Drop for GapImage {
+        fn drop(&mut self) {
+            // SAFETY: the mapping made in `map`.
+            unsafe { libc::munmap(self.0 as *mut libc::c_void, IMAGE_LEN) };
+        }
+    }
+
+    #[test]
+    fn search_reads_only_sections_around_a_prot_none_gap() {
+        let image = GapImage::map(DATA, TEXT + 7);
+        // SAFETY: a mapped PE32+ image laid out as the loader maps one.
+        let (sites, lowest, highest, code) = unsafe { search(image.0, &[MOVED]) }.expect("search");
+        let sites: Vec<_> = sites.iter().map(|s| (s.field, s.range)).collect();
+        assert_eq!(sites, [(TEXT + 2, 0)]);
+        assert_eq!((lowest, highest), (DATA, DATA + 8));
+        assert_eq!(code.len(), 1);
+        assert_eq!(code[0], TEXT..TEXT + 0x100);
+        // SAFETY: as above.
+        assert_eq!(unsafe { function_ends(image.0, &[TEXT]) }, [Some(TEXT + 7)]);
+
+        let in_gap = Moved {
+            rva: GAP + 0x10,
+            ..MOVED
+        };
+        // SAFETY: as above.
+        let err = unsafe { search(image.0, &[in_gap]) }.expect_err("a range in the gap is refused");
+        assert!(matches!(err, MoveError::Unreadable(0, 0x2010)), "{err:?}");
+    }
+
+    #[test]
+    fn relocation_into_a_prot_none_gap_is_rejected() {
+        let image = GapImage::map(GAP, TEXT + 7);
+        // SAFETY: a mapped PE32+ image; its relocation names a page it must not read.
+        let err = unsafe { search(image.0, &[MOVED]) }.expect_err("relocation into the gap");
+        assert!(matches!(err, MoveError::Headers), "{err:?}");
+        // SAFETY: as above.
+        assert_eq!(unsafe { function_ends(image.0, &[TEXT]) }, [None]);
+    }
+
+    #[test]
+    fn pdata_entry_spanning_a_prot_none_gap_is_rejected() {
+        for end in [GAP + 0x10, TEXT + 0x101, DATA + 0x10] {
+            let image = GapImage::map(DATA, end);
+            // SAFETY: a mapped PE32+ image whose one function entry runs out of `.text`.
+            assert_eq!(
+                unsafe { function_ends(image.0, &[TEXT]) },
+                [None],
+                "end {end:#x}"
+            );
+            // SAFETY: as above.
+            let (sites, ..) = unsafe { search(image.0, &[MOVED]) }.expect("search");
+            assert_eq!(
+                sites.iter().map(|s| s.field).collect::<Vec<_>>(),
+                [TEXT + 2]
+            );
+        }
+        let image = GapImage::map(DATA, TEXT + 0x100);
+        // SAFETY: a mapped PE32+ image whose entry ends exactly at the end of `.text`.
+        assert_eq!(
+            unsafe { function_ends(image.0, &[TEXT]) },
+            [Some(TEXT + 0x100)]
+        );
+    }
+}

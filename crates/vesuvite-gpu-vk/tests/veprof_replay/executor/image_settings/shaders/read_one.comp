@@ -1,0 +1,11 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "targets.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(push_constant) uniform P { uvec2 cells; float base_z; float step_z; float noise; uint order; } p;
+layout(set = 0, binding = 9, r11f_g11f_b10f) uniform writeonly image2D packed_out;
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    vec4 c = p.order < 6u ? texelFetch(color[p.order], at, 0) : texelFetch(depth, at, 0);
+    if (c.x + c.y > 1e6) imageStore(packed_out, at, c);
+}

@@ -1,0 +1,11 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#define SAMPLER_SET 1
+#include "scene.glsl"
+
+layout(local_size_x = 1) in;
+
+void main() {
+    uvec4 known[4] = uvec4[4](root_words(), first_words(0), first_words(4), first_words(8));
+    write_row(known, four_samples(first_word(1), FIRST_SAMPLES_AT), vec4(0));
+}

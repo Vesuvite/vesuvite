@@ -1,0 +1,9 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "interface.glsl"
+layout(local_size_x = 1) in;
+
+void main() {
+    uint place = uint(texelFetch(images[push.words[10]], ivec2(0), 0).x);
+    buffers[push.words[11] & 0xfffffu].words[0] = word_at(uvec2(push.words[6], push.words[7]), 4u * place);
+}

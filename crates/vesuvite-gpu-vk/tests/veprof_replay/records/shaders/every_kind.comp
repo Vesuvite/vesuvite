@@ -1,0 +1,42 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "interface.glsl"
+layout(local_size_x = 1) in;
+layout(set = 1, binding = 0) uniform sampler fixed_sampler;
+
+uint next = 0u;
+
+void say(uint value) { buffers[push.words[21] & 0xfffffu].words[next++] = value; }
+void say4(uvec4 v) { say(v.x); say(v.y); say(v.z); say(v.w); }
+
+void main() {
+    // Pushed: a view 12 bytes into its descriptor, constants, constants of 32 bytes read to 64, an image, facts, a typed view and its twin.
+    say(buffer_word(push.words[10], 0u));
+    say(buffer_word(push.words[10], 20u));
+    say(buffer_word(push.words[10], 4096u));
+    say4(vector_at(uvec2(push.words[11], push.words[12]), 16u));
+    say4(vector_at(uvec2(push.words[13], push.words[14]), 16u));
+    say4(vector_at(uvec2(push.words[13], push.words[14]), 48u));
+    say4(floatBitsToUint(textureLod(sampler2D(images[push.words[15]], fixed_sampler), vec2(0.75, 0.25), 0.0)));
+    say(push.words[16]);
+    say(push.words[17]);
+    say(push.words[18]);
+    say(floatBitsToUint(texelFetch(floats[push.words[19]], 1).x));
+    say(texelFetch(integers[push.words[19] + 1u], 1).x);
+    say(push.words[20]);
+    // The persistent table, by address: a view, constants, an image read as constants, an entry nobody filled.
+    say(buffer_word(table_word(4u, 700u, 4u), 0u));
+    say4(vector_at(uvec2(table_word(4u, 5u, 0u), table_word(4u, 5u, 1u)), 0u));
+    say4(vector_at(uvec2(table_word(4u, 5u, 0u), table_word(4u, 5u, 1u)), 64u));
+    say4(vector_at(uvec2(table_word(4u, 6u, 0u), table_word(4u, 6u, 1u)), 0u));
+    say(table_word(4u, 900u, 4u));
+    // Picks: one captured, one empty, one past the heap.
+    say(buffer_word(pick_word(170212u + push.words[8], 4u), 0u));
+    say(pick_word(12u, 4u));
+    say(pick_word(400000u, 4u));
+    // The root view, and past its buffer's end.
+    say(word_at(uvec2(push.words[6], push.words[7]), 8u));
+    say(word_at(uvec2(push.words[6], push.words[7]), 4096u));
+    say(push.words[9]);
+    say4(vector_at(block_address(0u), 1024u));
+}

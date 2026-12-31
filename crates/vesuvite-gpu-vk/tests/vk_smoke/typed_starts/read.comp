@@ -1,0 +1,19 @@
+#version 460
+#extension GL_EXT_samplerless_texture_functions : require
+#extension GL_EXT_shader_image_load_formatted : require
+// glslangValidator -V --target-env vulkan1.3 -S comp read.comp -o read.comp.spv
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 3) uniform utextureBuffer srvs[64];
+layout(set = 0, binding = 6) uniform readonly uimageBuffer uavs[64];
+layout(set = 0, binding = 2) buffer Out { uint d[]; } outs[64];
+layout(push_constant) uniform Push { uvec2 a, b; uint user[28]; } pc;
+
+void main() {
+    uint srv = pc.user[0], uav = pc.user[1], to = pc.user[2];
+    uint n = uint(textureSize(srvs[srv]));
+    uint m = uint(imageSize(uavs[uav]));
+    outs[to].d[0] = n;
+    outs[to].d[1] = m;
+    for (uint i = 0; i < min(n, 7); ++i) outs[to].d[2 + i] = texelFetch(srvs[srv], int(i)).x;
+    for (uint i = 0; i < min(m, 7); ++i) outs[to].d[9 + i] = imageLoad(uavs[uav], int(i)).x;
+}

@@ -1,0 +1,9 @@
+#version 460
+layout(local_size_x = 64) in;
+layout(set = 0, binding = 0) buffer B { uint v[]; };
+layout(push_constant) uniform P { uint iters; };
+void main() {
+    uint x = gl_GlobalInvocationID.x;
+    for (uint i = 0u; i < iters; ++i) x += atomicAdd(v[(x * 31u + i) & 0xffffu], 1u);
+    v[(gl_GlobalInvocationID.x & 0xffffu) + 65536u] = x;
+}

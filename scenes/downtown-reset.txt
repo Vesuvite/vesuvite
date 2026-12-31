@@ -1,0 +1,22 @@
+# The empty street with time stopped, and the title's frame reset twice: it frees the alias pool and builds it anew.
+# The three pictures must show the same street, but for what gathers over many frames.
+weather am_sunny
+clock 12:00
+player hide
+empty
+go busydowntown -652.87 -182.82 2.39 -
+empty
+wait 40
+clock 12:00
+load
+freeze
+wait 15
+shot before
+reset
+# The light and the exposure start anew.
+wait 15
+shot after-one
+reset
+wait 15
+shot after-two
+exit

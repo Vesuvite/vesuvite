@@ -1,0 +1,22 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_mesh_shader : require
+#include "scene_first.glsl"
+
+layout(local_size_x = 1) in;
+layout(triangles, max_vertices = 4, max_primitives = 2) out;
+layout(location = 0) flat out uvec4 known[][4];
+layout(location = 4) flat out vec4 sampled[];
+
+void main() {
+    vec4 s = four_samples(first_word(1), FIRST_SAMPLES_AT);
+    SetMeshOutputsEXT(4, 2);
+    for (uint i = 0; i < 4; i++) {
+        gl_MeshVerticesEXT[i].gl_Position = corner(gl_WorkGroupID.x, i, s.x);
+        known[i][0] = root_words();
+        for (uint k = 0; k < 3; k++) known[i][k + 1] = first_words(4 * k);
+        sampled[i] = s;
+    }
+    gl_PrimitiveTriangleIndicesEXT[0] = uvec3(0, 1, 2);
+    gl_PrimitiveTriangleIndicesEXT[1] = uvec3(2, 1, 3);
+}

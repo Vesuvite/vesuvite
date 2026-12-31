@@ -1,0 +1,70 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp rt_decode_indices.comp -o rt_decode_indices.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer SrcBuf { uint d[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) writeonly buffer DstBuf { uint d[]; };
+
+layout(push_constant) uniform Push {
+    uint64_t src_va;
+    uint64_t dst_va;
+    uint triangles;
+    uint swap;
+    uint bias;
+    uint unused;
+} pc;
+
+uint load_u32(SrcBuf b, uint off) {
+    return b.d[off >> 2u];
+}
+
+uint u16at(SrcBuf ib, uint o) {
+    uint a = pc.bias + o;
+    uint w = load_u32(ib, a & ~3u);
+    return (w >> ((a & 2u) * 8u)) & 0xFFFFu;
+}
+
+uvec3 corners(SrcBuf ib, uint t, uint first, uint words) {
+    if (t >= pc.triangles || t >= words) {
+        return uvec3(0u);
+    }
+    uint tri = load_u32(ib, pc.bias + first + 4u * t);
+    uint rec_off = pc.bias + 12u + 16u * (tri >> 21u);
+    uint rec_x = load_u32(ib, rec_off);
+    uint rec_y = load_u32(ib, rec_off + 4u);
+    uint base = (((rec_x >> 14u) & 1u) << 16u) | (rec_y & 0xFFFFu);
+    uint at = first + 4u * words;
+    uint c0 = tri & 127u;
+    uint c1 = (tri >> 7u) & 127u;
+    uint c2 = (tri >> 14u) & 127u;
+    if (pc.swap != 0u) {
+        uint c = c0;
+        c0 = c2;
+        c2 = c;
+    }
+    return uvec3(
+        u16at(ib, at + 2u * (base + c0)),
+        u16at(ib, at + 2u * (base + c1)),
+        u16at(ib, at + 2u * (base + c2)));
+}
+
+void main() {
+    uint p = gl_GlobalInvocationID.x;
+    if (2u * p >= pc.triangles) {
+        return;
+    }
+    SrcBuf ib = SrcBuf(pc.src_va);
+    DstBuf outb = DstBuf(pc.dst_va);
+    uint blocks = load_u32(ib, pc.bias) & 131071u;
+    uint words = load_u32(ib, pc.bias + 4u);
+    uint first = 12u + 16u * blocks;
+    uvec3 a = corners(ib, 2u * p, first, words);
+    uvec3 b = corners(ib, 2u * p + 1u, first, words);
+    uint w = 3u * p;
+    outb.d[w] = a.x | (a.y << 16u);
+    outb.d[w + 1u] = a.z | (b.x << 16u);
+    outb.d[w + 2u] = b.y | (b.z << 16u);
+}

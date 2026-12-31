@@ -1,0 +1,33 @@
+# Baseline of unread static atomic counters; burn this file down to empty.
+# Format: <file>:<IDENT> or <file>:<fn>::<IDENT> for function-local statics.
+crates/vesuvite-gpu-abi/src/backend.rs:ACCEPTED_OOB
+crates/vesuvite-gpu-vk/src/swapchain.rs:SWAPCHAIN_IDLE_WAIT_FAILED
+crates/vesuvite-gpu-vk/src/swapchain.rs:SWAPCHAIN_RETIRE_QUEUE_WAITS
+crates/vesuvite-gpu/src/descriptor/host/linux.rs:DEVICE_WRITES
+crates/vesuvite-gpu/src/descriptor/host/linux.rs:FREED_SLOTS
+crates/vesuvite-gpu/src/descriptor/host/linux.rs:OBJECT_TEXTURE_SLOTS
+crates/vesuvite-gpu/src/descriptor/host/linux.rs:PLACED_TEXTURE_SLOTS
+crates/vesuvite-gpu/src/descriptor/host/linux.rs:REFUSED_VIEWS
+crates/vesuvite-gpu/src/descriptor/host/linux/make_view.rs:VIEW_WRITE_REJECTED
+crates/vesuvite-gpu/src/heapfeed.rs:MADE
+crates/vesuvite-gpu/src/host/linux/reap.rs:FETCH_FAILED
+crates/vesuvite-gpu/src/host/linux/stats.rs:HAZARD_UNATTRIBUTED
+crates/vesuvite-gpu/src/host/linux/stats.rs:TICK
+crates/vesuvite-gpu/src/host/linux/submit.rs:AFTER_CLAMPED
+crates/vesuvite-gpu/src/host/linux/submit.rs:SUBMIT_COALESCED
+crates/vesuvite-gpu/src/nvapi.rs:ASKED
+crates/vesuvite-gpu/src/overlay/perf.rs:COPIED
+crates/vesuvite-gpu/src/resource/formats.rs:DEPTH_UNORDERED
+crates/vesuvite-gpu/src/resource/host_image.rs:LAYOUT_TXN_OVERLAP
+crates/vesuvite-gpu/src/retile.rs:RETILE_REJECTED
+crates/vesuvite-gpu/src/safecopy.rs:NOT_IN_PLACE
+crates/vesuvite-gpu/src/shadow/cards.rs:MAPPED_READ
+crates/vesuvite-gpu/src/shadow/views.rs:NULL_ASKS
+crates/vesuvite-gpu/src/watch/writes.rs:VIEWS_ALIVE
+crates/vesuvite-gpu/src/watch/writes.rs:VIEW_CALLS
+crates/vesuvite-hle/src/modules/dstorage/destinations.rs:DSTORAGE_DEST_LEAK
+crates/vesuvite-hle/src/modules/xmem/pages.rs:PUNCHED_BYTES
+crates/vesuvite-hle/src/modules/xmem/pages.rs:PUNCH_ERRORS
+crates/vesuvite-win32-linux/src/crt_math.rs:USER_MATH_ERR
+crates/vesuvite-win32-linux/src/crt_runtime.rs:APP_TYPE
+crates/vesuvite-win32-linux/src/crt_runtime.rs:TLS_ATEXIT_CALLBACK

@@ -1,0 +1,10 @@
+#version 460
+layout(local_size_x = 64) in;
+layout(set = 0, binding = 0) buffer B { uint v[]; };
+layout(push_constant) uniform P { uint iters; };
+shared uint s[1024];
+void main() {
+    uint x = gl_LocalInvocationIndex;
+    for (uint i = 0u; i < iters; ++i) { s[(x * 7u + i) & 1023u] = x + i; x += s[(x + i) & 1023u]; }
+    v[gl_GlobalInvocationID.x & 0xffffu] = x;
+}

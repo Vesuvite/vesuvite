@@ -1,0 +1,74 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp card_compare.comp -o card_compare.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer SrcBuf { uint d[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) buffer RwBuf { uint d[]; };
+
+layout(push_constant) uniform Push {
+    uint64_t now_va;
+    uint64_t hashes_va;
+    uint64_t differs_va;
+    uint first;
+    uint skew;
+    uint size;
+    uint pieces;
+    uint out_at;
+    uint compare;
+} pc;
+
+shared uvec4 part[64];
+
+void main() {
+    uint gx = gl_WorkGroupID.x;
+    uint t = gl_LocalInvocationIndex;
+    SrcBuf now_buf = SrcBuf(pc.now_va);
+    RwBuf hashes = RwBuf(pc.hashes_va);
+    RwBuf differs = RwBuf(pc.differs_va);
+    uint piece = pc.first + gx;
+    uint lo = piece * 65536u;
+    lo = lo > pc.skew ? lo - pc.skew : 0u;
+    uint hi = min((piece + 1u) * 65536u - pc.skew, pc.size);
+    lo = lo & ~15u;
+    hi = (hi + 15u) & ~15u;
+    uvec4 h = uvec4(0x9E3779B9u, 0x85EBCA6Bu, 0xC2B2AE35u, 0x27D4EB2Fu) ^ uvec4((t + 1u) * 2654435761u);
+    for (uint at = lo + t * 16u; at < hi; at += 1024u) {
+        uint w = at / 4u;
+        uvec4 v = uvec4(now_buf.d[w], now_buf.d[w + 1u], now_buf.d[w + 2u], now_buf.d[w + 3u]);
+        h = (h ^ v) * uvec4(16777619u, 2654435761u, 2246822519u, 3266489917u);
+        h = h.yzwx ^ (h >> 15u);
+    }
+    h = (h ^ (h >> 16u)) * 2246822507u;
+    h += h.yzwx;
+    h = (h ^ (h >> 13u)) * 3266489909u;
+    h += h.zwxy;
+    h ^= h >> 16u;
+    part[t] = h;
+    barrier();
+    if (t != 0u || gx >= pc.pieces) {
+        return;
+    }
+    uvec4 all_h = uvec4(0u);
+    for (uint i = 0u; i < 64u; i++) {
+        all_h += part[i];
+    }
+    uint hw = piece * 4u;
+    if (pc.compare != 0u) {
+        uvec4 old_h = uvec4(hashes.d[hw], hashes.d[hw + 1u], hashes.d[hw + 2u], hashes.d[hw + 3u]);
+        differs.d[pc.out_at / 4u + gx] = any(notEqual(all_h, old_h)) ? 1u : 0u;
+        if (pc.compare == 2u) {
+            hashes.d[hw] = all_h.x;
+            hashes.d[hw + 1u] = all_h.y;
+            hashes.d[hw + 2u] = all_h.z;
+            hashes.d[hw + 3u] = all_h.w;
+        }
+    } else {
+        hashes.d[hw] = all_h.x;
+        hashes.d[hw + 1u] = all_h.y;
+        hashes.d[hw + 2u] = all_h.z;
+        hashes.d[hw + 3u] = all_h.w;
+    }
+}

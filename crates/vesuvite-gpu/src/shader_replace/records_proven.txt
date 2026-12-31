@@ -1,0 +1,83 @@
+# Replacements whose records form was held against their lists form: `<hash>.<stage> <digest>`, the digest of the records
+# module behind the loader's step, as the driver gets it. Any other stays on lists. A changed shader, converter or step gives
+# another digest, and the program is to be compared again.
+# Held against it: the text, by scripts/replacement_interface/prove.py (which prints these lines), with the flags of every ray
+# query; the rays, on the card, by cmd::records::tests::rays of vesuvite-gpu-vk with a program made by the same tools; and what
+# binds give, in the game, by VSV_RECORD_COMPARE (differs=0) in runs of the calm scene and of the street on 25 Dec 2026.
+002e93a6cc2aa355.compute 5990d1649d42ca92
+02737aba304c298a.compute f1cf8abbff2b81b6
+07c93bfb77fecebb.compute f7f1aa1837f6c5ed
+07fb4c723c4241ed.compute 9a1314750ec60c9d
+0873f80dd84a3c5c.compute 46f75d50896c44e4
+08e50a381bf0a55d.compute db23ecb5d6bec859
+0e64f14fae060d04.compute 291578962d983e5e
+0f9382de73901605.compute 02b3a6ace9e967fe
+0fa0a1fcb90a8d21.compute 8b0f8708d7d48122
+1250dc0656b3c091.compute 3cb230976f359e5a
+17829ac71aab4e8d.compute a965a151d27f22d6
+221925bf9ed4e06e.compute 4fb650222233174d
+22f3f0f74693bff9.compute 924743fb1848dfca
+306e8053bb5c7b83.compute 2c7942edc36c5460
+32ed072b9f845048.compute c55bbbbab925f10c
+3592426e3e9142d8.compute d95265e1d8ba4a39
+36f04a4ed0ad1d9b.compute 03a83a3d2defea4f
+381ef16494cc782d.compute a0462f72d9e03ce7
+3adb6fc86da11a5b.compute 7330e22000ddde2a
+3d121c93c7f9a057.compute 89f3be69bbc0babf
+41d9434155880e8a.compute 90418d3d3a13d951
+43ce3255529b200a.compute 824f433d98d00d2e
+47c46db387f30d7e.compute 71a085c7fea7cafb
+4e816e1ef600ddcf.compute 57b4e67c0937f7ba
+51ada146938b49a2.compute 22cee6ee7935b007
+534b3645dd344ab2.compute 6f8b85e450522527
+559d9f0184e15fe3.compute 4a72d18000bc49c6
+5f13c9550dc4ab39.compute a43233f0ed266492
+645f920002a6a43f.compute 5a107cde90fa432e
+693d1d787d4a22eb.compute 4991acb480916ae0
+6d7fe7745ab9c6d8.compute 3178b873e7a99a48
+7ec122fc9eedf367.compute 011a797145eb2a9a
+813783478ebb80e6.compute deaaf2276d75c482
+881646f629ed5b13.compute 8e72c14625335e7c
+8e5d070d8d4793ea.compute c1bb0a97108719b4
+96ccb14ef981fd85.compute 9dc659b033f2dbd0
+9701445db7a7e2f9.compute f8944d0f5a1a67d4
+9ac4b1d124bf5473.compute 9126e880761fc01d
+9ad3577822ed8af2.compute cb4f67cfd7a00a0e
+a1b20bc47e3c9597.compute e6b1bf3cbf6e8186
+a41f0b553a07e79d.compute 803da74eaf0fea46
+a74a0746279f960d.compute d5a8bd932ede999b
+a96bb7e19625fc8d.compute b4a1e9335293f44d
+aeb93e0888250bd3.compute 9a189fd28ac7196e
+afeea48bbb9913ad.compute 464b3c3d0996ec75
+b0f711280e298008.compute e960d51d343205bf
+b1e1f8b58b12a8bb.compute 85a5a20376f72c8d
+b58eb3ca6ee46427.compute 2cf5b7ee25cc15fc
+b8f3f7979d6bbc50.compute 02cc7f60ae6183f2
+be1e7049f0bd75d0.compute a42e6753b35973ee
+be59cd593738e557.compute c09b660a84164914
+c2d3fdeffa839418.compute ee5aed3b0f554964
+c4183d3cbee28e8e.compute 55b9a64eeca2ffca
+c44697c4f620d86e.compute a42e6753b35973ee
+ca91c1392fd098a4.compute 066caabf6acc1869
+caf96a3229145fa6.compute 49e0d4291ffbb9f2
+d3c330847c597f3c.compute 8097b5cfd1054be1
+d50c03da6d935d87.compute f131252081f2bae7
+d5f6125b52723fc9.compute 066caabf6acc1869
+d72397c79be4bd1a.compute c3422bf5c48068a0
+dbdbf36298727135.compute 0b96763a4af40141
+e4a9f58e3acfcf7b.compute e1a868f236a5aee4
+e8c962358d862e3f.compute 44e0cb997c948cfc
+e9c39e7efe3c508d.compute 403c971c9c165f06
+ecbdc68c0c21db6f.compute 07eed8d5d88e5a79
+f22a76fcb967ee59.compute f2bb1112949b6adc
+f607780aa8e502d0.compute 03232f70e5eb8106
+f656e96a62bb116b.compute d6dc8c5ee08232dc
+f76abe011ea678b3.compute 02b3a6ace9e967fe
+fb515ca95d694c18.compute d1802681667b8ebd
+ffd9788ba9fec033.compute 1915875c3040f2ac
+08e50a381bf0a55d.compute b861475629ec26bd  # fetches hit positions itself
+0fa0a1fcb90a8d21.compute e7c46536fbad2d77  # fetches hit positions itself
+381ef16494cc782d.compute d0423f9816464501  # fetches hit positions itself
+41d9434155880e8a.compute 0b90cbf0f8e87456  # fetches hit positions itself
+6d7fe7745ab9c6d8.compute 9f9676e1368a4147  # fetches hit positions itself
+8e5d070d8d4793ea.compute 9c331a9c0267b497  # fetches hit positions itself

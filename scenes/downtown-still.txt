@@ -1,0 +1,22 @@
+# The same street with nobody in it and time stopped: for comparing the card's work of two builds.
+# It says nothing about the CPU in real play. What still differs between two runs is listed in docs/scenes.md.
+weather am_sunny
+clock 12:00
+player hide
+empty
+go busydowntown -652.87 -182.82 2.39 -
+# The weather takes its time to pass over, some half a minute (PengVIn waits 36 s).
+wait 40
+clock 12:00
+load
+# Time stops once nobody is left on the street.
+freeze
+# The light, the exposure and what gathers over many frames come to rest.
+wait 15
+shot still
+record start
+wait 20
+record stop
+# The same picture as the first if time really stood still.
+shot still-after
+exit

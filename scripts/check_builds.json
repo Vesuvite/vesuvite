@@ -1,0 +1,4 @@
+[
+  {"windows": {"shipped crates": 17, "tested crates": 17, "test programs": 45}, "linux": {"shipped crates": 17, "tested crates": 17, "test programs": 56}, "why": "the first: every crate and its tests for both systems"},
+  {"windows": {"shipped crates": 17, "tested crates": 17, "test programs": 46}, "linux": {"shipped crates": 18, "tested crates": 17, "test programs": 57}, "why": "the head of 0.1.0 (66263eeeb) builds for Windows again"}
+]

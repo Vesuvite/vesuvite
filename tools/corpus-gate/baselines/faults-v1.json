@@ -1,0 +1,3425 @@
+{
+  "schema": "vesuvite-corpus-faults/v1",
+  "refusals": [
+    {
+      "title_be": "002e93a6cc2aa355",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 18400
+    },
+    {
+      "title_be": "002e93a6cc2aa355",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 18400
+    },
+    {
+      "title_be": "02737aba304c298a",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 884
+    },
+    {
+      "title_be": "02737aba304c298a",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 884
+    },
+    {
+      "title_be": "07c93bfb77fecebb",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 18372
+    },
+    {
+      "title_be": "07c93bfb77fecebb",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 18372
+    },
+    {
+      "title_be": "0873f80dd84a3c5c",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 3776
+    },
+    {
+      "title_be": "0873f80dd84a3c5c",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 3776
+    },
+    {
+      "title_be": "08e50a381bf0a55d",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 8368
+    },
+    {
+      "title_be": "08e50a381bf0a55d",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 8368
+    },
+    {
+      "title_be": "0e64f14fae060d04",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 18584
+    },
+    {
+      "title_be": "0e64f14fae060d04",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 18584
+    },
+    {
+      "title_be": "0f9382de73901605",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2028
+    },
+    {
+      "title_be": "0f9382de73901605",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2028
+    },
+    {
+      "title_be": "0fa0a1fcb90a8d21",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 8584
+    },
+    {
+      "title_be": "0fa0a1fcb90a8d21",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 8584
+    },
+    {
+      "title_be": "1250dc0656b3c091",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7668
+    },
+    {
+      "title_be": "1250dc0656b3c091",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7668
+    },
+    {
+      "title_be": "17829ac71aab4e8d",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2188
+    },
+    {
+      "title_be": "17829ac71aab4e8d",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2188
+    },
+    {
+      "title_be": "221925bf9ed4e06e",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7840
+    },
+    {
+      "title_be": "221925bf9ed4e06e",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7840
+    },
+    {
+      "title_be": "22f3f0f74693bff9",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7660
+    },
+    {
+      "title_be": "22f3f0f74693bff9",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7660
+    },
+    {
+      "title_be": "306e8053bb5c7b83",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2032
+    },
+    {
+      "title_be": "306e8053bb5c7b83",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2032
+    },
+    {
+      "title_be": "32ed072b9f845048",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 196
+    },
+    {
+      "title_be": "32ed072b9f845048",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 196
+    },
+    {
+      "title_be": "3592426e3e9142d8",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2264
+    },
+    {
+      "title_be": "3592426e3e9142d8",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2264
+    },
+    {
+      "title_be": "36f04a4ed0ad1d9b",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1136
+    },
+    {
+      "title_be": "36f04a4ed0ad1d9b",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1136
+    },
+    {
+      "title_be": "381ef16494cc782d",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 8336
+    },
+    {
+      "title_be": "381ef16494cc782d",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 8336
+    },
+    {
+      "title_be": "3adb6fc86da11a5b",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2044
+    },
+    {
+      "title_be": "3adb6fc86da11a5b",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2044
+    },
+    {
+      "title_be": "3d121c93c7f9a057",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1128
+    },
+    {
+      "title_be": "3d121c93c7f9a057",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1128
+    },
+    {
+      "title_be": "41d9434155880e8a",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2664
+    },
+    {
+      "title_be": "41d9434155880e8a",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2664
+    },
+    {
+      "title_be": "43ce3255529b200a",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7252
+    },
+    {
+      "title_be": "43ce3255529b200a",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7252
+    },
+    {
+      "title_be": "47c46db387f30d7e",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1636
+    },
+    {
+      "title_be": "47c46db387f30d7e",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1636
+    },
+    {
+      "title_be": "4e816e1ef600ddcf",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 5140
+    },
+    {
+      "title_be": "4e816e1ef600ddcf",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 5140
+    },
+    {
+      "title_be": "51ada146938b49a2",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7932
+    },
+    {
+      "title_be": "51ada146938b49a2",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7932
+    },
+    {
+      "title_be": "534b3645dd344ab2",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7656
+    },
+    {
+      "title_be": "534b3645dd344ab2",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7656
+    },
+    {
+      "title_be": "559d9f0184e15fe3",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 5180
+    },
+    {
+      "title_be": "559d9f0184e15fe3",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 5180
+    },
+    {
+      "title_be": "5f13c9550dc4ab39",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 380
+    },
+    {
+      "title_be": "5f13c9550dc4ab39",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 380
+    },
+    {
+      "title_be": "645f920002a6a43f",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1716
+    },
+    {
+      "title_be": "645f920002a6a43f",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1716
+    },
+    {
+      "title_be": "693d1d787d4a22eb",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7712
+    },
+    {
+      "title_be": "693d1d787d4a22eb",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7712
+    },
+    {
+      "title_be": "6d7fe7745ab9c6d8",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2744
+    },
+    {
+      "title_be": "6d7fe7745ab9c6d8",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2744
+    },
+    {
+      "title_be": "7ec122fc9eedf367",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7988
+    },
+    {
+      "title_be": "7ec122fc9eedf367",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7988
+    },
+    {
+      "title_be": "813783478ebb80e6",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7640
+    },
+    {
+      "title_be": "813783478ebb80e6",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7640
+    },
+    {
+      "title_be": "881646f629ed5b13",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7240
+    },
+    {
+      "title_be": "881646f629ed5b13",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7240
+    },
+    {
+      "title_be": "8e5d070d8d4793ea",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 8104
+    },
+    {
+      "title_be": "8e5d070d8d4793ea",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 8104
+    },
+    {
+      "title_be": "96ccb14ef981fd85",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 18664
+    },
+    {
+      "title_be": "96ccb14ef981fd85",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 18664
+    },
+    {
+      "title_be": "9701445db7a7e2f9",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7288
+    },
+    {
+      "title_be": "9701445db7a7e2f9",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7288
+    },
+    {
+      "title_be": "9ac4b1d124bf5473",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2124
+    },
+    {
+      "title_be": "9ac4b1d124bf5473",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2124
+    },
+    {
+      "title_be": "9ad3577822ed8af2",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7276
+    },
+    {
+      "title_be": "9ad3577822ed8af2",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7276
+    },
+    {
+      "title_be": "a1b20bc47e3c9597",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2040
+    },
+    {
+      "title_be": "a1b20bc47e3c9597",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2040
+    },
+    {
+      "title_be": "a41f0b553a07e79d",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7912
+    },
+    {
+      "title_be": "a41f0b553a07e79d",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7912
+    },
+    {
+      "title_be": "a74a0746279f960d",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2004
+    },
+    {
+      "title_be": "a74a0746279f960d",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2004
+    },
+    {
+      "title_be": "a96bb7e19625fc8d",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7492
+    },
+    {
+      "title_be": "a96bb7e19625fc8d",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7492
+    },
+    {
+      "title_be": "aeb93e0888250bd3",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2236
+    },
+    {
+      "title_be": "aeb93e0888250bd3",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2236
+    },
+    {
+      "title_be": "afeea48bbb9913ad",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2160
+    },
+    {
+      "title_be": "afeea48bbb9913ad",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2160
+    },
+    {
+      "title_be": "b0f711280e298008",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 6720
+    },
+    {
+      "title_be": "b0f711280e298008",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 6720
+    },
+    {
+      "title_be": "b1e1f8b58b12a8bb",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7256
+    },
+    {
+      "title_be": "b1e1f8b58b12a8bb",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7256
+    },
+    {
+      "title_be": "b58eb3ca6ee46427",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2032
+    },
+    {
+      "title_be": "b58eb3ca6ee46427",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2032
+    },
+    {
+      "title_be": "be1e7049f0bd75d0",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1716
+    },
+    {
+      "title_be": "be1e7049f0bd75d0",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1716
+    },
+    {
+      "title_be": "be59cd593738e557",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2812
+    },
+    {
+      "title_be": "be59cd593738e557",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2812
+    },
+    {
+      "title_be": "c2d3fdeffa839418",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7500
+    },
+    {
+      "title_be": "c2d3fdeffa839418",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7500
+    },
+    {
+      "title_be": "c44697c4f620d86e",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1716
+    },
+    {
+      "title_be": "c44697c4f620d86e",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1716
+    },
+    {
+      "title_be": "ca91c1392fd098a4",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1944
+    },
+    {
+      "title_be": "ca91c1392fd098a4",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1944
+    },
+    {
+      "title_be": "caf96a3229145fa6",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 9020
+    },
+    {
+      "title_be": "caf96a3229145fa6",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 9020
+    },
+    {
+      "title_be": "d50c03da6d935d87",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7456
+    },
+    {
+      "title_be": "d50c03da6d935d87",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7456
+    },
+    {
+      "title_be": "d5f6125b52723fc9",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1944
+    },
+    {
+      "title_be": "d5f6125b52723fc9",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 1944
+    },
+    {
+      "title_be": "dbdbf36298727135",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Lift",
+      "reason": "descriptor words used as data",
+      "offset": 72292
+    },
+    {
+      "title_be": "dbdbf36298727135",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Lift",
+      "reason": "descriptor words used as data",
+      "offset": 72292
+    },
+    {
+      "title_be": "e8c962358d862e3f",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2064
+    },
+    {
+      "title_be": "e8c962358d862e3f",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2064
+    },
+    {
+      "title_be": "e9c39e7efe3c508d",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7248
+    },
+    {
+      "title_be": "e9c39e7efe3c508d",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7248
+    },
+    {
+      "title_be": "f22a76fcb967ee59",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2024
+    },
+    {
+      "title_be": "f22a76fcb967ee59",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2024
+    },
+    {
+      "title_be": "f607780aa8e502d0",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 900
+    },
+    {
+      "title_be": "f607780aa8e502d0",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 900
+    },
+    {
+      "title_be": "f656e96a62bb116b",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7464
+    },
+    {
+      "title_be": "f656e96a62bb116b",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7464
+    },
+    {
+      "title_be": "f76abe011ea678b3",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2028
+    },
+    {
+      "title_be": "f76abe011ea678b3",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 2028
+    },
+    {
+      "title_be": "fb515ca95d694c18",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7688
+    },
+    {
+      "title_be": "fb515ca95d694c18",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7688
+    },
+    {
+      "title_be": "ffd9788ba9fec033",
+      "stage": "Cs",
+      "wave": 32,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7936
+    },
+    {
+      "title_be": "ffd9788ba9fec033",
+      "stage": "Cs",
+      "wave": 64,
+      "variant": "V2Refused:Wave",
+      "reason": "records: memory at an address read from data",
+      "offset": 7936
+    }
+  ],
+  "f76": [
+    {
+      "title_be": "94d6166050773465",
+      "stage": "Cs",
+      "mimg": [
+        {
+          "offset": 720,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f08 00070609"
+        },
+        {
+          "offset": 736,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f08 00090609"
+        },
+        {
+          "offset": 760,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 0007150b 0000000a"
+        },
+        {
+          "offset": 772,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000130a 00070a10 0000000a"
+        },
+        {
+          "offset": 792,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 0009150b 0000000a"
+        },
+        {
+          "offset": 804,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000130a 00090a10 0000000a"
+        },
+        {
+          "offset": 2072,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 00050518"
+        },
+        {
+          "offset": 2080,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 0005120b 00000019"
+        },
+        {
+          "offset": 2124,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 00050a18"
+        },
+        {
+          "offset": 2132,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00051307 00000019"
+        },
+        {
+          "offset": 3164,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00050506"
+        },
+        {
+          "offset": 3172,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00050908 00000007"
+        },
+        {
+          "offset": 3192,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00050d08 00000007"
+        },
+        {
+          "offset": 3204,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051106"
+        },
+        {
+          "offset": 3384,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00072b0e 0000002f"
+        },
+        {
+          "offset": 3396,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00072719 0000002f"
+        },
+        {
+          "offset": 3408,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00072318 0000002f"
+        },
+        {
+          "offset": 3420,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00071f14 0000002f"
+        },
+        {
+          "offset": 3432,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000130a 0007131d 0000002f"
+        },
+        {
+          "offset": 3448,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00092b0e 0000002f"
+        },
+        {
+          "offset": 3460,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00092719 0000002f"
+        },
+        {
+          "offset": 3472,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00092318 0000002f"
+        },
+        {
+          "offset": 3484,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00091f14 0000002f"
+        },
+        {
+          "offset": 3496,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000130a 0009131d 0000002f"
+        },
+        {
+          "offset": 4792,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000f1c1c"
+        },
+        {
+          "offset": 4800,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f191b 0000001d"
+        },
+        {
+          "offset": 4900,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d1c1c"
+        },
+        {
+          "offset": 4908,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d191b 0000001d"
+        },
+        {
+          "offset": 5184,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011013"
+        },
+        {
+          "offset": 5440,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00071f0e 0000002f"
+        },
+        {
+          "offset": 5556,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000f0813"
+        },
+        {
+          "offset": 5564,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f0c0e 00000014"
+        },
+        {
+          "offset": 5576,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f0a0f 00000014"
+        },
+        {
+          "offset": 5676,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011317 00000015"
+        },
+        {
+          "offset": 5688,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012b0e 00000015"
+        },
+        {
+          "offset": 5700,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00010f0f 00000015"
+        },
+        {
+          "offset": 5712,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012710 00000015"
+        },
+        {
+          "offset": 5728,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012314"
+        },
+        {
+          "offset": 5736,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00010717 00000015"
+        },
+        {
+          "offset": 6420,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d1314"
+        },
+        {
+          "offset": 6436,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d0f14"
+        },
+        {
+          "offset": 6484,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d1417"
+        },
+        {
+          "offset": 6496,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d0e17"
+        },
+        {
+          "offset": 7040,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00071f0e 0000002f"
+        },
+        {
+          "offset": 7156,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f0813 00000015"
+        },
+        {
+          "offset": 7168,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f0c0e 00000015"
+        },
+        {
+          "offset": 7180,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f0a10 00000015"
+        },
+        {
+          "offset": 7280,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012a17"
+        },
+        {
+          "offset": 7288,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00010e0e 00000018"
+        },
+        {
+          "offset": 7300,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00010607 00000018"
+        },
+        {
+          "offset": 7312,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011313 00000018"
+        },
+        {
+          "offset": 7328,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011515 00000018"
+        },
+        {
+          "offset": 7340,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00010717"
+        },
+        {
+          "offset": 8172,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d1417"
+        },
+        {
+          "offset": 8184,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d1017"
+        },
+        {
+          "offset": 8224,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d1517"
+        },
+        {
+          "offset": 8236,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d0e17"
+        },
+        {
+          "offset": 8824,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f080c 0000000b"
+        },
+        {
+          "offset": 8840,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000f0a0a"
+        },
+        {
+          "offset": 8848,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f0b0c 0000000b"
+        },
+        {
+          "offset": 8980,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00022f15 00000014"
+        },
+        {
+          "offset": 9080,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00020e13"
+        },
+        {
+          "offset": 9176,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00020f13"
+        },
+        {
+          "offset": 9272,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00022d13"
+        },
+        {
+          "offset": 9368,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00021013"
+        },
+        {
+          "offset": 9460,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00021415 00000014"
+        },
+        {
+          "offset": 9536,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000f2028"
+        },
+        {
+          "offset": 9544,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f2217 00000029"
+        },
+        {
+          "offset": 9556,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f2418 00000029"
+        },
+        {
+          "offset": 9680,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f2323 00000015"
+        },
+        {
+          "offset": 9692,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f2526 00000015"
+        },
+        {
+          "offset": 9704,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f131c 00000027"
+        },
+        {
+          "offset": 9716,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f2121 00000027"
+        },
+        {
+          "offset": 9732,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f2a1b 00000015"
+        },
+        {
+          "offset": 9744,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000f1d26"
+        },
+        {
+          "offset": 10268,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d250e"
+        },
+        {
+          "offset": 10284,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d0a0e"
+        },
+        {
+          "offset": 10312,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d0e0b"
+        },
+        {
+          "offset": 10324,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d0c0b"
+        },
+        {
+          "offset": 10532,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d1820"
+        },
+        {
+          "offset": 10560,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1910 00000021"
+        },
+        {
+          "offset": 10600,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1b1b 00000015"
+        },
+        {
+          "offset": 10612,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1c0e 0000001d"
+        },
+        {
+          "offset": 10624,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d1414"
+        },
+        {
+          "offset": 10632,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1313 0000001d"
+        },
+        {
+          "offset": 11288,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 0001050a"
+        },
+        {
+          "offset": 11316,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00012206 0000000b"
+        },
+        {
+          "offset": 11348,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00012206 0000000b"
+        },
+        {
+          "offset": 11392,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 0001260a"
+        },
+        {
+          "offset": 11400,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 0001120c 0000000b"
+        },
+        {
+          "offset": 11412,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00011a08 0000000b"
+        },
+        {
+          "offset": 11424,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00011607 0000000b"
+        },
+        {
+          "offset": 11436,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00011e06 0000000b"
+        },
+        {
+          "offset": 11672,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00071f0e 0000002f"
+        },
+        {
+          "offset": 11788,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000f0813"
+        },
+        {
+          "offset": 11796,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f0c0e 00000014"
+        },
+        {
+          "offset": 11808,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000f0a0f 00000014"
+        },
+        {
+          "offset": 11908,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012317"
+        },
+        {
+          "offset": 11916,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001250e 00000018"
+        },
+        {
+          "offset": 11928,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00010f0f 00000018"
+        },
+        {
+          "offset": 11940,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011313 00000018"
+        },
+        {
+          "offset": 11956,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012415 00000018"
+        },
+        {
+          "offset": 11968,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011017"
+        },
+        {
+          "offset": 12652,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d1417"
+        },
+        {
+          "offset": 12664,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d0f17"
+        },
+        {
+          "offset": 12704,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d1517"
+        },
+        {
+          "offset": 12716,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d0e17"
+        },
+        {
+          "offset": 13264,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 0001050a"
+        },
+        {
+          "offset": 13292,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00011f06 0000000b"
+        },
+        {
+          "offset": 13324,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00012706 0000000b"
+        },
+        {
+          "offset": 13392,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 0001230a"
+        },
+        {
+          "offset": 13400,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 0001120c 0000000b"
+        },
+        {
+          "offset": 13412,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00011a08 0000000b"
+        },
+        {
+          "offset": 13424,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00011607 0000000b"
+        },
+        {
+          "offset": 13436,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00011e06 0000000b"
+        },
+        {
+          "offset": 13832,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 00010515"
+        },
+        {
+          "offset": 13840,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00010919 00000016"
+        },
+        {
+          "offset": 13852,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00010d18 00000016"
+        },
+        {
+          "offset": 13864,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00011117 00000016"
+        }
+      ]
+    },
+    {
+      "title_be": "aab8d77176217dd0",
+      "stage": "Cs",
+      "mimg": [
+        {
+          "offset": 716,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00032211"
+        },
+        {
+          "offset": 732,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00032717 00000012"
+        },
+        {
+          "offset": 748,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031218 00000012"
+        },
+        {
+          "offset": 760,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003171b 0000001e"
+        },
+        {
+          "offset": 784,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031415 00000004"
+        },
+        {
+          "offset": 796,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00032318 0000001e"
+        },
+        {
+          "offset": 808,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031e13 0000001e"
+        },
+        {
+          "offset": 820,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031f1a 00000004"
+        },
+        {
+          "offset": 832,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003161b 00000004"
+        },
+        {
+          "offset": 1204,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011a1d"
+        },
+        {
+          "offset": 1252,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001271b 0000001e"
+        },
+        {
+          "offset": 1264,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0001131d"
+        },
+        {
+          "offset": 1272,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011b20"
+        },
+        {
+          "offset": 1288,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011f22"
+        },
+        {
+          "offset": 1304,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011414 00000021"
+        },
+        {
+          "offset": 1316,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012f17"
+        },
+        {
+          "offset": 1324,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001161c 00000021"
+        },
+        {
+          "offset": 1336,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00013315 00000018"
+        },
+        {
+          "offset": 1348,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001181e 00000018"
+        },
+        {
+          "offset": 1360,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012b22"
+        },
+        {
+          "offset": 1368,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012220 00000023"
+        },
+        {
+          "offset": 2340,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031316 00000015"
+        },
+        {
+          "offset": 2356,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00031414"
+        },
+        {
+          "offset": 2364,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031516 00000015"
+        },
+        {
+          "offset": 2436,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0005161c 0000001b"
+        },
+        {
+          "offset": 2448,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005261a"
+        },
+        {
+          "offset": 2460,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005181a"
+        },
+        {
+          "offset": 2472,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005271a"
+        },
+        {
+          "offset": 2488,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051a1a"
+        },
+        {
+          "offset": 2496,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0005041c 0000001b"
+        },
+        {
+          "offset": 2720,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012616"
+        },
+        {
+          "offset": 2732,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012f16"
+        },
+        {
+          "offset": 2776,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011715"
+        },
+        {
+          "offset": 2788,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011615"
+        },
+        {
+          "offset": 4484,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031316 00000015"
+        },
+        {
+          "offset": 4500,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00031414"
+        },
+        {
+          "offset": 4508,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031516 00000015"
+        },
+        {
+          "offset": 4580,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0005161c 0000001b"
+        },
+        {
+          "offset": 4592,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005261a"
+        },
+        {
+          "offset": 4604,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005181a"
+        },
+        {
+          "offset": 4616,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005271a"
+        },
+        {
+          "offset": 4632,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051a1a"
+        },
+        {
+          "offset": 4640,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0005041c 0000001b"
+        },
+        {
+          "offset": 4864,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012616"
+        },
+        {
+          "offset": 4876,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012f16"
+        },
+        {
+          "offset": 4920,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011715"
+        },
+        {
+          "offset": 4932,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011615"
+        },
+        {
+          "offset": 6796,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003181b 0000001a"
+        },
+        {
+          "offset": 6812,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00031919"
+        },
+        {
+          "offset": 6820,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031a1b 0000001a"
+        },
+        {
+          "offset": 6892,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00051b21 00000020"
+        },
+        {
+          "offset": 6904,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00052b1f"
+        },
+        {
+          "offset": 6916,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051d1f"
+        },
+        {
+          "offset": 6928,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005331f"
+        },
+        {
+          "offset": 6944,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051f1f"
+        },
+        {
+          "offset": 6952,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00052f21 00000020"
+        },
+        {
+          "offset": 7224,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0001181e"
+        },
+        {
+          "offset": 7232,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011e19"
+        },
+        {
+          "offset": 7240,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001191c 0000001f"
+        },
+        {
+          "offset": 7252,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011a1d 0000001a"
+        },
+        {
+          "offset": 9116,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031417 00000016"
+        },
+        {
+          "offset": 9132,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00031515"
+        },
+        {
+          "offset": 9140,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031617 00000016"
+        },
+        {
+          "offset": 9212,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0005171d 0000001c"
+        },
+        {
+          "offset": 9224,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005271b"
+        },
+        {
+          "offset": 9236,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005191b"
+        },
+        {
+          "offset": 9248,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00052f1b"
+        },
+        {
+          "offset": 9264,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051b1b"
+        },
+        {
+          "offset": 9272,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00052b1d 0000001c"
+        },
+        {
+          "offset": 9544,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0001141a"
+        },
+        {
+          "offset": 9552,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011a15"
+        },
+        {
+          "offset": 9560,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011518 0000001b"
+        },
+        {
+          "offset": 9572,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011619 00000016"
+        }
+      ]
+    },
+    {
+      "title_be": "de0d2103f217616e",
+      "stage": "Cs",
+      "mimg": [
+        {
+          "offset": 856,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f08 0007070a"
+        },
+        {
+          "offset": 872,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f08 0009070a"
+        },
+        {
+          "offset": 896,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 0007160c 0000000b"
+        },
+        {
+          "offset": 908,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000130a 00070b11 0000000b"
+        },
+        {
+          "offset": 928,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 0009160c 0000000b"
+        },
+        {
+          "offset": 940,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000130a 00090b11 0000000b"
+        },
+        {
+          "offset": 2200,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 00050619"
+        },
+        {
+          "offset": 2208,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 0005130c 0000001a"
+        },
+        {
+          "offset": 2252,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 00050b19"
+        },
+        {
+          "offset": 2260,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00051408 0000001a"
+        },
+        {
+          "offset": 3040,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00050607"
+        },
+        {
+          "offset": 3052,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00050909 00000008"
+        },
+        {
+          "offset": 3064,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00050a0a 00000008"
+        },
+        {
+          "offset": 3076,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00050b07"
+        },
+        {
+          "offset": 3248,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00072328 0000002e"
+        },
+        {
+          "offset": 3260,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00071f18 0000002e"
+        },
+        {
+          "offset": 3272,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00071b17 0000002e"
+        },
+        {
+          "offset": 3284,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00071711 0000002e"
+        },
+        {
+          "offset": 3296,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000130a 00071010 0000002e"
+        },
+        {
+          "offset": 3312,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00092328 0000002e"
+        },
+        {
+          "offset": 3324,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00091f18 0000002e"
+        },
+        {
+          "offset": 3336,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00091b17 0000002e"
+        },
+        {
+          "offset": 3348,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00091711 0000002e"
+        },
+        {
+          "offset": 3360,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000130a 00091010 0000002e"
+        },
+        {
+          "offset": 4752,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d2121"
+        },
+        {
+          "offset": 4760,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1f20 00000022"
+        },
+        {
+          "offset": 4776,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000b2121"
+        },
+        {
+          "offset": 4784,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000b1f20 00000022"
+        },
+        {
+          "offset": 5232,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001f0a 00071728 0000002e"
+        },
+        {
+          "offset": 5348,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d0913 00000026"
+        },
+        {
+          "offset": 5360,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d0d0f 00000026"
+        },
+        {
+          "offset": 5372,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d0b10 00000026"
+        },
+        {
+          "offset": 5472,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001131b 00000022"
+        },
+        {
+          "offset": 5484,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00010f0f 00000022"
+        },
+        {
+          "offset": 5496,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011010 00000022"
+        },
+        {
+          "offset": 5508,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012311 00000022"
+        },
+        {
+          "offset": 5524,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011414 00000022"
+        },
+        {
+          "offset": 5536,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001081b 00000022"
+        },
+        {
+          "offset": 6248,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000b1913"
+        },
+        {
+          "offset": 6264,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000b1013"
+        },
+        {
+          "offset": 6292,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000b1314"
+        },
+        {
+          "offset": 6304,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000b0f14"
+        },
+        {
+          "offset": 6880,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d090c 0000000b"
+        },
+        {
+          "offset": 6896,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000d280a"
+        },
+        {
+          "offset": 6904,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d0b0c 0000000b"
+        },
+        {
+          "offset": 7044,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00020c12 00000011"
+        },
+        {
+          "offset": 7056,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00022a10"
+        },
+        {
+          "offset": 7068,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00022b10"
+        },
+        {
+          "offset": 7080,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00022610"
+        },
+        {
+          "offset": 7096,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00021010"
+        },
+        {
+          "offset": 7104,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00021112 00000011"
+        },
+        {
+          "offset": 7180,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1a22 0000002c"
+        },
+        {
+          "offset": 7192,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1c13 0000002c"
+        },
+        {
+          "offset": 7204,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1e15 0000002c"
+        },
+        {
+          "offset": 7312,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1d1d 00000007"
+        },
+        {
+          "offset": 7324,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1f20 00000007"
+        },
+        {
+          "offset": 7336,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1b1b 0000000a"
+        },
+        {
+          "offset": 7352,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1717 0000000a"
+        },
+        {
+          "offset": 7364,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1616 00000007"
+        },
+        {
+          "offset": 7376,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000d1820 0000000a"
+        },
+        {
+          "offset": 7832,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000b070c"
+        },
+        {
+          "offset": 7844,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000b0a0c"
+        },
+        {
+          "offset": 7888,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000b0d0b"
+        },
+        {
+          "offset": 7900,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000b0c0b"
+        },
+        {
+          "offset": 8044,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000b150f 00000009"
+        },
+        {
+          "offset": 8068,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000b141a 00000009"
+        },
+        {
+          "offset": 8096,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000b1f16 00000023"
+        },
+        {
+          "offset": 8108,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 000b170d"
+        },
+        {
+          "offset": 8116,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000b1111 00000023"
+        },
+        {
+          "offset": 8128,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 000b1010 0000000e"
+        },
+        {
+          "offset": 8744,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 0001061e"
+        },
+        {
+          "offset": 8772,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00011a06 0000001f"
+        },
+        {
+          "offset": 8784,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00011a20 0000001f"
+        },
+        {
+          "offset": 8852,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f08 0001061e"
+        },
+        {
+          "offset": 8860,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00010e1d 0000001f"
+        },
+        {
+          "offset": 8872,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 0001161c 0000001f"
+        },
+        {
+          "offset": 8884,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00010a1b 0000001f"
+        },
+        {
+          "offset": 8896,
+          "opcode": 8,
+          "name": "image_store",
+          "words_le_hex": "f0201f0a 00012b1a 0000001f"
+        }
+      ]
+    },
+    {
+      "title_be": "f29631e8e7466a55",
+      "stage": "Cs",
+      "mimg": [
+        {
+          "offset": 732,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003161f 00000006"
+        },
+        {
+          "offset": 756,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00032c19 00000006"
+        },
+        {
+          "offset": 772,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003061c 00000006"
+        },
+        {
+          "offset": 784,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031b21 00000003"
+        },
+        {
+          "offset": 808,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031823 0000000a"
+        },
+        {
+          "offset": 820,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031c1c 00000003"
+        },
+        {
+          "offset": 832,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031a1e 00000003"
+        },
+        {
+          "offset": 844,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031e1f 0000000a"
+        },
+        {
+          "offset": 856,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00030320 0000000a"
+        },
+        {
+          "offset": 1264,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00052c20 00000006"
+        },
+        {
+          "offset": 1284,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00051821 00000006"
+        },
+        {
+          "offset": 1296,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00052025"
+        },
+        {
+          "offset": 1312,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00052427"
+        },
+        {
+          "offset": 1328,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00050a19 00000026"
+        },
+        {
+          "offset": 1340,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00051321 00000026"
+        },
+        {
+          "offset": 1352,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00051f17 00000006"
+        },
+        {
+          "offset": 1364,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00051a1a 0000001d"
+        },
+        {
+          "offset": 1376,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00050323 0000001d"
+        },
+        {
+          "offset": 1388,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00050627"
+        },
+        {
+          "offset": 1396,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00051e25 00000028"
+        },
+        {
+          "offset": 1408,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005221c"
+        },
+        {
+          "offset": 2396,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003181b 0000001a"
+        },
+        {
+          "offset": 2412,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00031919"
+        },
+        {
+          "offset": 2420,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031a1b 0000001a"
+        },
+        {
+          "offset": 2492,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011b21 00000020"
+        },
+        {
+          "offset": 2504,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0001031f"
+        },
+        {
+          "offset": 2516,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011d1f"
+        },
+        {
+          "offset": 2528,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0001331f"
+        },
+        {
+          "offset": 2544,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011f1f"
+        },
+        {
+          "offset": 2552,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012f21 00000020"
+        },
+        {
+          "offset": 2776,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005231b"
+        },
+        {
+          "offset": 2788,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00050a1b"
+        },
+        {
+          "offset": 2832,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051c1a"
+        },
+        {
+          "offset": 2844,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051b1a"
+        },
+        {
+          "offset": 3796,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003171a 00000019"
+        },
+        {
+          "offset": 3812,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00031818"
+        },
+        {
+          "offset": 3820,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003191a 00000019"
+        },
+        {
+          "offset": 3896,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011c26"
+        },
+        {
+          "offset": 3904,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011f1e 00000027"
+        },
+        {
+          "offset": 3920,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001421d 00000027"
+        },
+        {
+          "offset": 3932,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001441e 00000027"
+        },
+        {
+          "offset": 3952,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001221e 00000027"
+        },
+        {
+          "offset": 3964,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011a26"
+        },
+        {
+          "offset": 4040,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00053f1b"
+        },
+        {
+          "offset": 4056,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00050a1b"
+        },
+        {
+          "offset": 4084,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051917"
+        },
+        {
+          "offset": 4096,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051717"
+        },
+        {
+          "offset": 6892,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003181b 0000001a"
+        },
+        {
+          "offset": 6908,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00031919"
+        },
+        {
+          "offset": 6916,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031a1b 0000001a"
+        },
+        {
+          "offset": 6988,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011b21 00000020"
+        },
+        {
+          "offset": 7000,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012b1f"
+        },
+        {
+          "offset": 7012,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011d1f"
+        },
+        {
+          "offset": 7024,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0001331f"
+        },
+        {
+          "offset": 7040,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011f1f"
+        },
+        {
+          "offset": 7048,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012f21 00000020"
+        },
+        {
+          "offset": 7272,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00052b1b"
+        },
+        {
+          "offset": 7284,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00050a1b"
+        },
+        {
+          "offset": 7328,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051c1a"
+        },
+        {
+          "offset": 7340,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051b1a"
+        },
+        {
+          "offset": 8284,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003421a 00000019"
+        },
+        {
+          "offset": 8300,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00034f18"
+        },
+        {
+          "offset": 8308,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00035f1a 00000019"
+        },
+        {
+          "offset": 8388,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00014126"
+        },
+        {
+          "offset": 8396,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011f1e 00000027"
+        },
+        {
+          "offset": 8412,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00014b1d 00000027"
+        },
+        {
+          "offset": 8428,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001211e 00000027"
+        },
+        {
+          "offset": 8448,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001221e 00000027"
+        },
+        {
+          "offset": 8460,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012326"
+        },
+        {
+          "offset": 8572,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051a1b"
+        },
+        {
+          "offset": 8588,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051e1b"
+        },
+        {
+          "offset": 8616,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051917"
+        },
+        {
+          "offset": 8628,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051717"
+        },
+        {
+          "offset": 11580,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031d20 0000001f"
+        },
+        {
+          "offset": 11596,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00031e1e"
+        },
+        {
+          "offset": 11604,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031f20 0000001f"
+        },
+        {
+          "offset": 11676,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012026 00000025"
+        },
+        {
+          "offset": 11688,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00010a24"
+        },
+        {
+          "offset": 11700,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012224"
+        },
+        {
+          "offset": 11712,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00013124"
+        },
+        {
+          "offset": 11728,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012424"
+        },
+        {
+          "offset": 11736,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012e26 00000025"
+        },
+        {
+          "offset": 12008,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051d23"
+        },
+        {
+          "offset": 12016,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005231e"
+        },
+        {
+          "offset": 12024,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00051e21 00000024"
+        },
+        {
+          "offset": 12036,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00051f22 0000001f"
+        },
+        {
+          "offset": 12992,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031c1f 0000001e"
+        },
+        {
+          "offset": 13008,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00031d1d"
+        },
+        {
+          "offset": 13016,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031e1f 0000001e"
+        },
+        {
+          "offset": 13096,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00014c2b"
+        },
+        {
+          "offset": 13104,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012423 0000002c"
+        },
+        {
+          "offset": 13120,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00014b22 0000002c"
+        },
+        {
+          "offset": 13132,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00014323 0000002c"
+        },
+        {
+          "offset": 13152,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00012723 0000002c"
+        },
+        {
+          "offset": 13164,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0001282b"
+        },
+        {
+          "offset": 13240,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00054820"
+        },
+        {
+          "offset": 13256,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00050320"
+        },
+        {
+          "offset": 13284,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051e1c"
+        },
+        {
+          "offset": 13296,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051c1c"
+        },
+        {
+          "offset": 16268,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003191c 0000001b"
+        },
+        {
+          "offset": 16284,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00031a1a"
+        },
+        {
+          "offset": 16292,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031b1c 0000001b"
+        },
+        {
+          "offset": 16364,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00011c22 00000021"
+        },
+        {
+          "offset": 16376,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012e20"
+        },
+        {
+          "offset": 16388,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00011e20"
+        },
+        {
+          "offset": 16400,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012d20"
+        },
+        {
+          "offset": 16416,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00012020"
+        },
+        {
+          "offset": 16424,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00010622 00000021"
+        },
+        {
+          "offset": 16696,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 0005191f"
+        },
+        {
+          "offset": 16704,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051f1a"
+        },
+        {
+          "offset": 16712,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00051a1d 00000020"
+        },
+        {
+          "offset": 16724,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00051b1e 0000001b"
+        },
+        {
+          "offset": 17676,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0003181b 0000001a"
+        },
+        {
+          "offset": 17692,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00034019"
+        },
+        {
+          "offset": 17700,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00031a1b 0000001a"
+        },
+        {
+          "offset": 17784,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00014327"
+        },
+        {
+          "offset": 17792,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00013f1f 00000028"
+        },
+        {
+          "offset": 17808,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 00014b1e 00000028"
+        },
+        {
+          "offset": 17820,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001221f 00000028"
+        },
+        {
+          "offset": 17840,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f000110a 0001231f 00000028"
+        },
+        {
+          "offset": 17852,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00014a27"
+        },
+        {
+          "offset": 17928,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051b1c"
+        },
+        {
+          "offset": 17944,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051c1c"
+        },
+        {
+          "offset": 17972,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00051a18"
+        },
+        {
+          "offset": 17984,
+          "opcode": 0,
+          "name": "image_load",
+          "words_le_hex": "f0001108 00050318"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "targets.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 9, r11f_g11f_b10f) uniform writeonly image2D packed_out;
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    vec4 c = vec4(0);
+    for (int i = 0; i < 4; i++) {
+        ivec2 q = at + ivec2(i & 1, i >> 1) * 3;
+        c += texelFetch(hdr, q, 0) + texelFetch(linear_z, q, 0).x + texelFetch(mask, q, 0).x;
+    }
+    imageStore(packed_out, at, c);
+}

@@ -1,0 +1,30 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+// Reads 64 KiB through a 64-bit address, or writes 1 KiB of known words there. Every loop has a fixed length.
+layout(local_size_x = 64) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 16) buffer Words { uint word[]; };
+
+layout(push_constant) uniform Push {
+    uvec2 at;     // the title's memory
+    uvec2 result; // where the words read go
+    uint writes;  // 0 reads, 1 writes
+    uint pattern; // the first word written; the next ones count up
+};
+
+void main() {
+    Words title = Words(at);
+    if (writes == 0) {
+        Words told = Words(result);
+        for (uint i = 0; i < 256; i++) {
+            uint n = i * 64 + gl_LocalInvocationIndex;
+            told.word[n] = title.word[n];
+        }
+    } else {
+        for (uint i = 0; i < 4; i++) {
+            uint n = i * 64 + gl_LocalInvocationIndex;
+            title.word[n] = pattern + n;
+        }
+    }
+}

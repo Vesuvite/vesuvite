@@ -1,0 +1,20 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp write.comp -o write.comp.spv
+#version 460
+#extension GL_EXT_nonuniform_qualifier : require
+#extension GL_EXT_shader_image_load_formatted : require
+
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 1) uniform writeonly uimage2D images[];
+// Words 0 and 1 are the head of every push of the records interface, and stay 0.
+layout(push_constant) uniform Push {
+    uint words[64];
+} push;
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(at, imageSize(images[push.words[2]])))) {
+        return;
+    }
+    uint value = (uint(at.x) * 7u + uint(at.y) * 13u + push.words[3]) & 0xffu;
+    imageStore(images[push.words[2]], at, uvec4(value));
+}

@@ -1,0 +1,189 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp rt_copy_triangles.comp -o rt_copy_triangles.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer SrcBuf { uint d[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) writeonly buffer DstBuf { uint d[]; };
+
+layout(push_constant) uniform Push {
+    uint64_t vb_va;
+    uint64_t ib_va;
+    uint64_t tf_va;
+    uint64_t out_va;
+    uint triangles;
+    uint first;
+    uint geometry;
+    uint geometries;
+    uint format;
+    uint stride;
+    uint vertices;
+    uint vbias;
+    uint index_size;
+    uint ibias;
+    uint transform;
+    uint tbias;
+    uint threads;
+    uint unused;
+} pc;
+
+uint load_u32(SrcBuf b, uint a) {
+    return b.d[a >> 2u];
+}
+
+uint byte_at(SrcBuf vb, uint a) {
+    return (load_u32(vb, a & ~3u) >> ((a & 3u) * 8u)) & 255u;
+}
+
+uint half_at(SrcBuf vb, uint a) {
+    return (load_u32(vb, a & ~3u) >> ((a & 2u) * 8u)) & 65535u;
+}
+
+float f16_to_f32(uint h) {
+    return unpackHalf2x16(h).x;
+}
+
+float unorm16(uint h) {
+    return float(h) / 65535.0;
+}
+
+float snorm16(uint h) {
+    return max(float(int(h << 16u) >> 16) / 32767.0, -1.0);
+}
+
+float unorm8(uint b) {
+    return float(b) / 255.0;
+}
+
+float snorm8(uint b) {
+    return max(float(int(b << 24u) >> 24) / 127.0, -1.0);
+}
+
+vec3 read_vertex(SrcBuf vb, uint v) {
+    uint a = pc.vbias + pc.stride * min(v, pc.vertices - 1u);
+    if (pc.format == 6u) {
+        return vec3(
+            uintBitsToFloat(load_u32(vb, a)),
+            uintBitsToFloat(load_u32(vb, a + 4u)),
+            uintBitsToFloat(load_u32(vb, a + 8u)));
+    }
+    if (pc.format == 10u) {
+        return vec3(
+            f16_to_f32(half_at(vb, a)),
+            f16_to_f32(half_at(vb, a + 2u)),
+            f16_to_f32(half_at(vb, a + 4u)));
+    }
+    if (pc.format == 34u) {
+        return vec3(f16_to_f32(half_at(vb, a)), f16_to_f32(half_at(vb, a + 2u)), 0.0);
+    }
+    if (pc.format == 13u) {
+        return vec3(
+            snorm16(half_at(vb, a)),
+            snorm16(half_at(vb, a + 2u)),
+            snorm16(half_at(vb, a + 4u)));
+    }
+    if (pc.format == 37u) {
+        return vec3(snorm16(half_at(vb, a)), snorm16(half_at(vb, a + 2u)), 0.0);
+    }
+    if (pc.format == 11u) {
+        return vec3(
+            unorm16(half_at(vb, a)),
+            unorm16(half_at(vb, a + 2u)),
+            unorm16(half_at(vb, a + 4u)));
+    }
+    if (pc.format == 35u) {
+        return vec3(unorm16(half_at(vb, a)), unorm16(half_at(vb, a + 2u)), 0.0);
+    }
+    if (pc.format == 24u) {
+        uint w = load_u32(vb, a);
+        return vec3(float(w & 1023u), float((w >> 10u) & 1023u), float((w >> 20u) & 1023u)) / 1023.0;
+    }
+    if (pc.format == 28u) {
+        return vec3(
+            unorm8(byte_at(vb, a)),
+            unorm8(byte_at(vb, a + 1u)),
+            unorm8(byte_at(vb, a + 2u)));
+    }
+    if (pc.format == 31u) {
+        return vec3(
+            snorm8(byte_at(vb, a)),
+            snorm8(byte_at(vb, a + 1u)),
+            snorm8(byte_at(vb, a + 2u)));
+    }
+    if (pc.format == 49u) {
+        return vec3(unorm8(byte_at(vb, a)), unorm8(byte_at(vb, a + 1u)), 0.0);
+    }
+    if (pc.format == 51u) {
+        return vec3(snorm8(byte_at(vb, a)), snorm8(byte_at(vb, a + 1u)), 0.0);
+    }
+    return vec3(0.0);
+}
+
+uint index_of(SrcBuf ib, uint k) {
+    if (pc.index_size == 0u) {
+        return k;
+    }
+    if (pc.index_size == 2u) {
+        uint a = pc.ibias + 2u * k;
+        return (load_u32(ib, a & ~3u) >> ((a & 2u) * 8u)) & 65535u;
+    }
+    return load_u32(ib, pc.ibias + 4u * k);
+}
+
+vec3 placed(SrcBuf tf, vec3 p) {
+    if (pc.transform == 0u) {
+        return p;
+    }
+    uint w = pc.tbias >> 2u;
+    vec4 r0 = vec4(
+        uintBitsToFloat(tf.d[w + 0u]),
+        uintBitsToFloat(tf.d[w + 1u]),
+        uintBitsToFloat(tf.d[w + 2u]),
+        uintBitsToFloat(tf.d[w + 3u]));
+    vec4 r1 = vec4(
+        uintBitsToFloat(tf.d[w + 4u]),
+        uintBitsToFloat(tf.d[w + 5u]),
+        uintBitsToFloat(tf.d[w + 6u]),
+        uintBitsToFloat(tf.d[w + 7u]));
+    vec4 r2 = vec4(
+        uintBitsToFloat(tf.d[w + 8u]),
+        uintBitsToFloat(tf.d[w + 9u]),
+        uintBitsToFloat(tf.d[w + 10u]),
+        uintBitsToFloat(tf.d[w + 11u]));
+    return vec3(dot(r0.xyz, p) + r0.w, dot(r1.xyz, p) + r1.w, dot(r2.xyz, p) + r2.w);
+}
+
+void main() {
+    uint id_x = gl_GlobalInvocationID.x;
+    SrcBuf vb = SrcBuf(pc.vb_va);
+    SrcBuf ib = SrcBuf(pc.ib_va);
+    SrcBuf tf = SrcBuf(pc.tf_va);
+    DstBuf outb = DstBuf(pc.out_va);
+    if (id_x == 0u) {
+        if (pc.geometry == 0u) {
+            outb.d[0] = pc.geometries;
+        }
+        outb.d[1u + pc.geometry] = pc.first;
+        if (pc.geometry + 1u == pc.geometries) {
+            outb.d[2u + pc.geometry] = pc.first + pc.triangles;
+        }
+    }
+    uint area_words = pc.geometries + 2u;
+    for (uint t = id_x; t < pc.triangles; t += pc.threads) {
+        vec3 p0 = placed(tf, read_vertex(vb, index_of(ib, 3u * t)));
+        vec3 p1 = placed(tf, read_vertex(vb, index_of(ib, 3u * t + 1u)));
+        vec3 p2 = placed(tf, read_vertex(vb, index_of(ib, 3u * t + 2u)));
+        uint ow = area_words + 9u * (pc.first + t);
+        outb.d[ow + 0u] = floatBitsToUint(p0.x);
+        outb.d[ow + 1u] = floatBitsToUint(p0.y);
+        outb.d[ow + 2u] = floatBitsToUint(p0.z);
+        outb.d[ow + 3u] = floatBitsToUint(p1.x);
+        outb.d[ow + 4u] = floatBitsToUint(p1.y);
+        outb.d[ow + 5u] = floatBitsToUint(p1.z);
+        outb.d[ow + 6u] = floatBitsToUint(p2.x);
+        outb.d[ow + 7u] = floatBitsToUint(p2.y);
+        outb.d[ow + 8u] = floatBitsToUint(p2.z);
+    }
+}

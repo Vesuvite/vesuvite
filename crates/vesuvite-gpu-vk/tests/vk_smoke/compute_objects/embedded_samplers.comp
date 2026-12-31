@@ -1,0 +1,23 @@
+#version 450
+#extension GL_EXT_nonuniform_qualifier : enable
+// glslangValidator -V --target-env vulkan1.3 -S comp embedded_samplers.comp -o embedded_samplers.comp.spv
+#extension GL_KHR_shader_subgroup_basic : enable
+#extension GL_KHR_shader_subgroup_arithmetic : enable
+layout(local_size_x = 32) in;
+layout(push_constant) uniform Push { uvec2 globals; uvec2 roots; uint user[28]; } push;
+layout(set = 0, binding = 0) uniform texture2D images[64];
+layout(set = 0, binding = 2) buffer Out { uint d[]; } outs[64];
+layout(set = 1, binding = 0) uniform sampler point_sampler;
+layout(set = 1, binding = 1) uniform sampler linear_sampler;
+
+void main() {
+    uint i = gl_LocalInvocationIndex;
+    vec2 at = (vec2(i % 4, i / 4 % 4) + 0.3) / 4.0;
+    uint image = push.user[0] + 2;
+    uint a = packUnorm4x8(textureLod(sampler2D(images[image], point_sampler), at, 0.0));
+    uint b = packUnorm4x8(textureLod(sampler2D(images[image], linear_sampler), at, 0.0));
+    uint lanes = subgroupAdd(1u);
+    if (i < 16) {
+        outs[3].d[i] = (a * 0x9E3779B1u ^ b) + lanes * 0x01000193u + gl_SubgroupSize;
+    }
+}

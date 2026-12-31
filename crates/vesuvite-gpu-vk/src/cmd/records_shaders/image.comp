@@ -1,0 +1,19 @@
+#version 460
+#extension GL_EXT_nonuniform_qualifier : require
+#extension GL_EXT_samplerless_texture_functions : require
+// What one slot of the final set 0 shows as an image and as a buffer (records_plain_tests.rs). glslangValidator --target-env vulkan1.3
+layout(local_size_x = 1) in;
+layout(push_constant) uniform Push { uint w[64]; } pc;
+layout(set = 0, binding = 0) uniform utexture2D images[];
+layout(set = 0, binding = 2, std430) buffer View { uint v[]; } views[];
+
+// A fixed place, so that lost words write a wrong number and not to a wild address.
+const uint ROWS_SLOT = 299;
+
+void main() {
+    uint to = min(pc.w[5], 31) * 8;
+    views[ROWS_SLOT].v[to + 0] = texelFetch(images[pc.w[8]], ivec2(1, 2), 0).x;
+    views[ROWS_SLOT].v[to + 1] = views[pc.w[8]].v[pc.w[12]];
+    views[ROWS_SLOT].v[to + 2] = uint(views[pc.w[8]].v.length());
+    views[ROWS_SLOT].v[to + 7] = 0x600D;
+}

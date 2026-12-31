@@ -1,0 +1,209 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp indirect_clamp.comp -o indirect_clamp.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer SrcBuf { uint d[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) buffer DstBuf { uint d[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) coherent buffer BudgetBuf { uint d[]; };
+
+layout(push_constant) uniform Push {
+    uint64_t src_args_va;
+    uint64_t count_va;
+    uint64_t dst_args_va;
+    uint64_t budget_va;
+    uint kind;
+    uint stride;
+    uint records;
+    uint args_offset;
+    uint has_count;
+    uint count_offset;
+} pc;
+
+shared uint largest_asked;
+shared uint all_asked;
+shared uint costs[64];
+shared uint fits[64];
+
+void main() {
+    uint id_x = gl_GlobalInvocationID.x;
+    uint gi = gl_LocalInvocationIndex;
+    SrcBuf src_args = SrcBuf(pc.src_args_va);
+    SrcBuf count_buf = SrcBuf(pc.count_va);
+    DstBuf dst_args = DstBuf(pc.dst_args_va);
+    BudgetBuf budget = BudgetBuf(pc.budget_va);
+
+    uint eff_count = pc.records;
+    if ((pc.has_count & 8u) != 0u) {
+        if (id_x == 0u) {
+            uint at = pc.args_offset / 4u;
+            uvec3 given = uvec3(src_args.d[at], src_args.d[at + 1u], src_args.d[at + 2u]);
+            if (max(given.x, max(given.y, given.z)) > 65535u) {
+                atomicAdd(budget.d[7], 1u);
+                atomicMax(budget.d[9], pc.count_offset);
+            }
+            atomicMax(budget.d[8], given.x);
+        }
+        eff_count = 0u;
+    }
+    bool split = (pc.has_count & 4u) != 0u;
+    uint split_size = clamp(pc.count_offset, 65535u, 1048576u);
+    uint split_parts = pc.has_count >> 16u;
+    if (split_parts == 0u) {
+        split_parts = (276480u + split_size - 1u) / split_size;
+    }
+    split_parts = clamp(split_parts, 1u, 16u);
+    uint split_window = min(1048576u, split_size * split_parts);
+    if ((pc.has_count & 1u) != 0u) {
+        eff_count = min(eff_count, count_buf.d[pc.count_offset / 4u]);
+    }
+    bool active_lane = id_x < eff_count;
+    uint stride_words = pc.stride / 4u;
+    uint src_at = pc.args_offset / 4u + id_x * stride_words;
+    uint dst_at = id_x * stride_words;
+    uint rkind = pc.kind;
+
+    uint cost = 0u;
+    uint asked = 0u;
+    uvec2 draw_counts = uvec2(0u, 0u);
+    uvec3 groups = uvec3(0u, 0u, 0u);
+
+    if (gi == 0u) {
+        largest_asked = 0u;
+        all_asked = 0u;
+    }
+    if (active_lane && rkind <= 1u) {
+        uvec2 want = uvec2(src_args.d[src_at], src_args.d[src_at + 1u]);
+        uint count = min(want.x, 16777216u);
+        uint instances = min(want.y, 67108864u / max(count, 1u));
+        cost = count * instances;
+        draw_counts = uvec2(count, instances);
+    } else if (active_lane && rkind == 2u) {
+        uvec3 given = uvec3(src_args.d[src_at], src_args.d[src_at + 1u], src_args.d[src_at + 2u]);
+        uvec3 g = min(given, uvec3(65535u, 65535u, 65535u));
+        if (split && g.y <= 1u && g.z <= 1u) {
+            if (given.x <= split_window) {
+                g.x = given.x;
+            } else if (given.x <= 1048576u) {
+                g.x = split_window;
+            } else {
+                g = uvec3(0u, 0u, 0u);
+            }
+        }
+        if (g.z != 0u && g.x * g.y > 1048576u / g.z) {
+            g = uvec3(0u, 0u, 0u);
+        }
+        cost = split ? 0u : g.x * g.y * g.z * 64u;
+        groups = g;
+    } else if (active_lane) {
+        uvec3 g = uvec3(src_args.d[src_at], src_args.d[src_at + 1u], src_args.d[src_at + 2u]);
+        asked = g.x;
+        g = min(g, uvec3(65535u, 65535u, 65535u));
+        if (g.z != 0u && g.x * g.y > 1048576u / g.z) {
+            g = uvec3(0u, 0u, 0u);
+        }
+        cost = g.x * g.y * g.z * 128u;
+        groups = g;
+    }
+    costs[gi] = cost;
+    barrier();
+    if (active_lane && rkind > 2u) {
+        atomicMax(largest_asked, asked);
+        atomicAdd(all_asked, min(asked, 16777216u));
+    }
+
+    uint first = id_x - gi;
+    uint n = eff_count > first ? min(64u, eff_count - first) : 0u;
+    if (gi == 0u && n > 0u) {
+        if (split) {
+            for (uint k = 0u; k < n; k++) {
+                fits[k] = 1u;
+            }
+        } else {
+            uint before = atomicOr(budget.d[0], 0u);
+            while (before < 134217728u) {
+                uint next = before;
+                for (uint j = 0u; j < n; j++) {
+                    uint c = costs[j];
+                    if (c > 0u && next < 134217728u) {
+                        next = (134217728u - next <= c) ? 134217728u : next + c;
+                    }
+                }
+                if (next == before) {
+                    break;
+                }
+                uint prev = atomicCompSwap(budget.d[0], before, next);
+                if (prev == before) {
+                    break;
+                }
+                before = prev;
+            }
+            uint at = before;
+            for (uint k = 0u; k < n; k++) {
+                uint c = costs[k];
+                uint fit = 1u;
+                if (c > 0u) {
+                    fit = (at < 134217728u && 134217728u - at >= c) ? 1u : 0u;
+                    at = (at >= 134217728u || 134217728u - at <= c) ? 134217728u : at + c;
+                }
+                fits[k] = fit;
+            }
+        }
+    }
+    barrier();
+    if (gi == 0u && n > 0u) {
+        atomicMax(budget.d[1], largest_asked);
+        atomicAdd(budget.d[2], all_asked);
+    }
+    if (!active_lane) {
+        return;
+    }
+
+    bool over = fits[gi] == 0u;
+    bool changed;
+    if (rkind <= 1u) {
+        uvec2 out2 = over ? uvec2(0u, 0u) : draw_counts;
+        changed = out2.x != src_args.d[src_at] || out2.y != src_args.d[src_at + 1u];
+    } else {
+        uvec3 out3 = over ? uvec3(0u, 0u, 0u) : groups;
+        changed = out3.x != src_args.d[src_at] || out3.y != src_args.d[src_at + 1u]
+            || out3.z != src_args.d[src_at + 2u];
+    }
+    atomicAdd(budget.d[6], 1u);
+    if (changed) {
+        atomicAdd(budget.d[5], 1u);
+    }
+
+    if (rkind <= 1u) {
+        if (over) {
+            draw_counts = uvec2(0u, 0u);
+        }
+        dst_args.d[dst_at] = draw_counts.x;
+        dst_args.d[dst_at + 1u] = draw_counts.y;
+        for (uint off = 2u; off < stride_words; off += 1u) {
+            dst_args.d[dst_at + off] = src_args.d[src_at + off];
+        }
+    } else {
+        if (over) {
+            groups = uvec3(0u, 0u, 0u);
+        }
+        if (split) {
+            for (uint part = 0u; part < split_parts; part++) {
+                uint before = part * split_size;
+                uint x = groups.x > before ? min(groups.x - before, split_size) : 0u;
+                dst_args.d[dst_at + part * 3u] = x;
+                dst_args.d[dst_at + part * 3u + 1u] = groups.y;
+                dst_args.d[dst_at + part * 3u + 2u] = groups.z;
+            }
+            return;
+        }
+        dst_args.d[dst_at] = groups.x;
+        dst_args.d[dst_at + 1u] = groups.y;
+        dst_args.d[dst_at + 2u] = groups.z;
+        for (uint off = 3u; off < stride_words; off += 1u) {
+            dst_args.d[dst_at + off] = src_args.d[src_at + off];
+        }
+    }
+}

@@ -1,0 +1,8 @@
+# be59cd593738e557.compute.hlsl: host user-data words, pinned to the layout the replacement was compiled against
+user 8 view-address 1 0
+user 9 view-address-hi 1 0
+user 10 memory-base
+user 11 view-address 1 8
+user 12 view-address-hi 1 8
+sampler 0 00000092 00c00000 14000000 00000000
+sampler 1 00000092 00c00000 14500000 00000000

@@ -1,0 +1,16 @@
+{"t":"head","v":1,"frames":2,"present":14}
+{"t":"edge","seq":1,"frame":0,"what":"wait","queue":"compute","fence":119,"value":5}
+{"t":"unlisted","frame":0,"barriers":{}}
+{"t":"edge","seq":3,"frame":1,"what":"wait","queue":"compute","fence":119,"value":6}
+{"t":"unlisted","frame":1,"barriers":{}}
+{"t":"prog","id":0,"name":"Cull \"near\"","stages":[["cs","000000000000000a","Cull \"near\".hlsl"]]}
+{"t":"res","id":0,"k":"buf","at":4096,"len":16}
+{"t":"res","id":1,"k":"buf","at":65536,"len":256}
+{"t":"prog","id":1,"name":"Light","stages":[["cs","000000000000000b","Light.hlsl"]]}
+{"t":"res","id":2,"k":"buf","at":65600,"len":64}
+{"t":"res","id":3,"k":"buf","at":131072,"len":64}
+{"t":"res","id":4,"k":"host","h":4294967297,"at":0,"len":64}
+{"t":"res","id":5,"k":"host","h":4294967298,"at":128,"len":64}
+{"t":"sub","seq":4,"n":11,"frame":1,"queue":"direct","lists":[{"run":0,"logged":1,"at":2000000,"ns":[100,5000,200,4000,100],"log":[{"op":"dispatch","p":0,"args":[8, 8, 1],"c":7,"r":[[0,"srv","r"],[1,"uav","rw"]]},{"w":"dispatches","s":1},{"b":[1]},{"a":"title","all":0},{"a":"vk:ClampPre","all":1},{"op":"dispatch","p":1,"args":[8, 8, 1],"c":7,"r":[[2,"srv","r"],[3,"uav","rw"]],"u":[["heap",36864,["ri"]]]},{"w":"barrier: memory, all commands","s":2},{"w":"dispatches","s":3},{"a":"layer","all":1},{"w":"barrier: memory, all commands","s":4},{"v":"write","at":196608,"x":9}]},{"run":1,"logged":1,"at":null,"ns":[],"log":[]}],"layers":[{"before":0,"name":"layer: uploads","at":500000,"ns":[1000],"log":[{"to":4,"from":5},{"w":"copy: buffer up to 64 bytes","s":0}]}],"hash":[[0,222],[2,null]]}
+{"t":"sub","seq":2,"n":10,"frame":0,"queue":"direct","lists":[{"run":0,"logged":1,"at":1000000,"ns":[100,5000,200,4000,100],"log":[{"op":"dispatch","p":0,"args":[8, 8, 1],"c":7,"r":[[0,"srv","r"],[1,"uav","rw"]]},{"w":"dispatches","s":1},{"b":[1]},{"a":"title","all":0},{"a":"vk:ClampPre","all":1},{"op":"dispatch","p":1,"args":[8, 8, 1],"c":7,"r":[[2,"srv","r"],[3,"uav","rw"]],"u":[["heap",36864,["ri"]]]},{"w":"barrier: memory, all commands","s":2},{"w":"dispatches","s":3},{"a":"layer","all":1},{"w":"barrier: memory, all commands","s":4},{"v":"write","at":196608,"x":9}]},{"run":1,"logged":1,"at":null,"ns":[],"log":[]}],"layers":[{"before":0,"name":"layer: uploads","at":500000,"ns":[1000],"log":[{"to":4,"from":5},{"w":"copy: buffer up to 64 bytes","s":0}]}],"hash":[[0,111],[2,null]]}
+{"t":"end","frames":2,"submissions":2,"unlogged":0,"unread":0}

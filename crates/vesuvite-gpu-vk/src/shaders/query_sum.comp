@@ -1,0 +1,23 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp query_sum.comp -o query_sum.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 8) buffer Counts { uint64_t v[]; };
+
+layout(push_constant) uniform Push {
+    uint64_t dst_va;
+    uint64_t add_va;
+    uint count;
+    uint unused;
+} pc;
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i < pc.count) {
+        Counts dst = Counts(pc.dst_va);
+        dst.v[i] += Counts(pc.add_va).v[i];
+    }
+}

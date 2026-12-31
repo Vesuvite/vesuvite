@@ -1,0 +1,80 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp rt_build_instances.comp -o rt_build_instances.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer SrcBuf { uint d[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) buffer RwBuf { uint d[]; };
+layout(buffer_reference, std430, buffer_reference_align = 16) writeonly buffer OutBuf { uvec4 d[]; };
+
+layout(push_constant) uniform Push {
+    uint64_t src_va;
+    uint64_t table_va;
+    uint64_t copies_va;
+    uint64_t out_va;
+    uint64_t misses_va;
+    uint64_t array_va;
+    uint count;
+    uint entries;
+    uint bias;
+    uint unused;
+} pc;
+
+bool before_u64(uvec2 a, uvec2 b) {
+    return a.y < b.y || (a.y == b.y && a.x < b.x);
+}
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) {
+        return;
+    }
+    SrcBuf src = SrcBuf(pc.src_va);
+    SrcBuf table = SrcBuf(pc.table_va);
+    SrcBuf copies = SrcBuf(pc.copies_va);
+    OutBuf outb = OutBuf(pc.out_va);
+    RwBuf misses = RwBuf(pc.misses_va);
+    RwBuf arrayb = RwBuf(pc.array_va);
+    uint sw = (pc.bias + 64u * i) >> 2u;
+    uvec4 d0 = uvec4(src.d[sw + 0u], src.d[sw + 1u], src.d[sw + 2u], src.d[sw + 3u]);
+    uvec4 d1 = uvec4(src.d[sw + 4u], src.d[sw + 5u], src.d[sw + 6u], src.d[sw + 7u]);
+    uvec4 d2 = uvec4(src.d[sw + 8u], src.d[sw + 9u], src.d[sw + 10u], src.d[sw + 11u]);
+    uvec4 d3 = uvec4(src.d[sw + 12u], src.d[sw + 13u], src.d[sw + 14u], src.d[sw + 15u]);
+    d3.y &= 0x0FFFFFFFu;
+    uvec2 blas = d3.zw;
+    uint copy_off = 0xFFFFFFFFu;
+    if (blas.x != 0u || blas.y != 0u) {
+        uint lo = 0u;
+        uint hi = pc.entries;
+        while (lo < hi) {
+            uint mid = (lo + hi) / 2u;
+            uvec2 k = uvec2(table.d[4u * mid], table.d[4u * mid + 1u]);
+            if (before_u64(k, blas)) {
+                lo = mid + 1u;
+            } else {
+                hi = mid;
+            }
+        }
+        bool found = false;
+        if (lo < pc.entries) {
+            uvec2 k = uvec2(table.d[4u * lo], table.d[4u * lo + 1u]);
+            found = k.x == blas.x && k.y == blas.y;
+        }
+        if (found) {
+            d3.zw = uvec2(table.d[4u * lo + 2u], table.d[4u * lo + 3u]);
+            copy_off = copies.d[lo];
+        } else {
+            d3.x &= 0x00FFFFFFu;
+            d3.zw = uvec2(0u);
+            atomicAdd(misses.d[0], 1u);
+        }
+    }
+    uint ow = 4u * i;
+    outb.d[ow + 0u] = d0;
+    outb.d[ow + 1u] = d1;
+    outb.d[ow + 2u] = d2;
+    outb.d[ow + 3u] = d3;
+    arrayb.d[i] = copy_off;
+}

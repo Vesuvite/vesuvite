@@ -1,0 +1,11 @@
+#version 460
+// glslangValidator --target-env vulkan1.3 -V read_view.comp -o read_view.comp.spv
+#extension GL_EXT_samplerless_texture_functions : require
+layout(local_size_x = 2, local_size_y = 2) in;
+layout(set = 0, binding = 0) uniform utexture2D images[6];
+layout(set = 0, binding = 2) buffer Out { uvec4 read[4]; } buffers[6];
+
+void main() {
+    uvec2 p = gl_GlobalInvocationID.xy;
+    buffers[5].read[p.y * 2 + p.x] = texelFetch(images[4], ivec2(p), 0);
+}

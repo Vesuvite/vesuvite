@@ -1,0 +1,1704 @@
+# What AMD's own CPU code of FSR 3.1.4 does, frame by frame: the constants, clears, passes, group counts and pictures it chose.
+# Recorded 30 Dec 2026 for vesuvite's slice S2 (FSR-SPEC.md, test T2). Lines with # are comments. Do not edit by hand.
+#
+# Source: FidelityFX SDK, tag v1.1.4, commit c6efa6bf7f2027b3ec94f28578bb5965eabb9e55, nothing in it changed.
+#   0b1f1227535971a818c6367f1c27f115db682aea4371fa0c15e8dbd3b0ba5764  sdk/src/components/fsr3upscaler/ffx_fsr3upscaler.cpp
+#   89935ce16720ce8b164538e886df29929716e947b47c72ca3243fed833286bdd  sdk/src/components/fsr3upscaler/ffx_fsr3upscaler_private.h
+#   d276f32ee18948cb053c991f3c8821f9664c93f12cb2483dd2978f333bca67b2  sdk/include/FidelityFX/gpu/spd/ffx_spd.h
+#   5d608d9d0645da03a3aa6c729c5ad990c6f222053eab850b8e218607c1baaa9d  sdk/include/FidelityFX/gpu/fsr1/ffx_fsr1.h
+#   686cf613f70a1b01a9fa1302fb15f896b86cf2a68b069b3f5f2b5c0bcd9ea15b  sdk/include/FidelityFX/host/ffx_fsr3upscaler.h
+# Made with: g++ (GCC) 16.2.1 20261122, ldd (GNU libc) 2.44
+#   g++ -std=c++17 -O1 -ffp-contract=off -w -fshort-wchar
+#   -fshort-wchar is needed: with Linux's 4-byte wchar_t AMD's check of its context's size fails. wcscmp, wcscpy_s and _countof were given by a small header, as Linux has none that fit.
+# How: ffx_fsr3upscaler.cpp was included as it is, with an FfxInterface whose functions only write down what they are asked. No card, no driver.
+#   The interface says: 32 lanes at least and at most (so no Lanczos table), no 16-bit floats, shader model 5.1. That is AMD's permutation 0x16, and 0x36 with sharpening:
+#   HDR colour, low-resolution vectors, inverted depth. These are the forms vesuvite builds.
+#   The bindings of each pass are those of the modules vesuvite compiles (FSR-SPEC.md, section 2.6). AMD's code matched them by name.
+#
+# To read it
+#   context: a new context with FFX flags. image: a picture AMD makes, with its size at creation (mips 0 = full chain). The Lanczos table is left out: nothing here reads it.
+#   frame <context><number>: one dispatch. input lines: what was passed in. Jitter is AMD's own for this frame number and phase count.
+#   Numbers with a colon are decimal:bits of an f32. rcasConfig is bits alone.
+#   clear: in AMD's order, 4 components. The clear of reconstructed_previous_depth goes into an R32_UINT picture: its BITS count, not its value.
+#   main, spd, rcas: the three constant buffers and their size in bytes. AMD fills rcas also without sharpening; nothing reads it then.
+#   run: pass and groups. read/write: name in the shader = picture. farthest_depth_or_luma_instability is one picture with two uses, as in AMD's code.
+#   title_exposure never shows up: with auto exposure AMD's code reads frame_info instead, also in frame A4, where an exposure was given.
+#   AMD's requests to discard a picture are left out: its own Vulkan backend ignores them.
+#
+# To compare with it
+#   Clears: AMD clears accumulation_1 twice in a first frame and spd_mips twice in a first or reset frame. vesuvite clears each picture once. The test drops a clear whose picture AMD clears again
+#   to the same value in the same frame, and compares the rest as a set: they have no order among themselves.
+#   Whole numbers, sizes, groups, names: equal. Floats: equal in every bit, except deviceToViewDepth 2 and 3, tanHalfFOV and rcasConfig: up to 2 units in the last place, because sin, cos, tan and
+#   exp2 differ between libraries.
+#
+context A flags 0x29 maxRenderSize 1920 1088 maxUpscaleSize 3840 2160
+ image accumulation_1 R8_UNORM 1920x1088 mips 1
+ image accumulation_2 R8_UNORM 1920x1088 mips 1
+ image luma_1 R16_FLOAT 1920x1088 mips 1
+ image luma_2 R16_FLOAT 1920x1088 mips 1
+ image farthest_depth_or_luma_instability R16_FLOAT 1920x1088 mips 1
+ image shading_change R8_UNORM 960x544 mips 1
+ image new_locks R8_UNORM 3840x2160 mips 1
+ image upscaled_1 R16G16B16A16_FLOAT 3840x2160 mips 1
+ image upscaled_2 R16G16B16A16_FLOAT 3840x2160 mips 1
+ image spd_mips R16G16_FLOAT 960x544 mips 0
+ image farthest_depth_mip1 R16_FLOAT 960x544 mips 1
+ image luma_history_1 R16G16B16A16_FLOAT 1920x1088 mips 1
+ image luma_history_2 R16G16B16A16_FLOAT 1920x1088 mips 1
+ image spd_counter R32_UINT 1x1 mips 1
+ image dilated_reactive_masks R8G8B8A8_UNORM 1920x1088 mips 1
+ image zero_mask R8_UNORM 1x1 mips 1
+ image zero_exposure R32G32_FLOAT 1x1 mips 1
+ image frame_info R32G32B32A32_FLOAT 1x1 mips 1
+ pass luma_pyramid permutation 0x16
+ pass rcas permutation 0x16
+ pass prepare_inputs permutation 0x16
+ pass prepare_reactivity permutation 0x16
+ pass shading_change permutation 0x16
+ pass accumulate permutation 0x16
+ pass accumulate_sharp permutation 0x36
+ pass shading_change_pyramid permutation 0x16
+ pass luma_instability permutation 0x16
+ created 0
+frame A0 first
+ input renderSize 1920 1088 upscaleSize 3840 2160 reset 0 sharpness 0 masks_and_exposure 0
+  jitter 0:00000000 -0.166666657:be2aaaaa
+  motionVectorScale 1920:44f00000 1088:44880000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear accumulation_1 0:00000000 0:00000000 0:00000000 0:00000000
+ clear accumulation_2 0:00000000 0:00000000 0:00000000 0:00000000
+ clear luma_1 0:00000000 0:00000000 0:00000000 0:00000000
+ clear luma_2 0:00000000 0:00000000 0:00000000 0:00000000
+ clear accumulation_1 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ clear frame_info -1:bf800000 1:3f800000 0:00000000 0:00000000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1920 1088
+  previousFrameRenderSize 0 0
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 0 0
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.746105671:3f3f00c8 0.42279321:3ed8785a
+  jitterOffset 0:00000000 -0.166666657:be2aaaaa
+  previousFrameJitterOffset 0:00000000 0:00000000
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.5:3f000000 0.503703713:3f00f2ba
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.746105671:3f3f00c8
+  jitterPhaseCount 32:42000000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 0:00000000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 510
+  workGroupOffset 0 0
+  renderSize 1920 1088
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 240 136 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_1
+ run luma_pyramid 30 17 1
+  read r_current_luma = luma_1
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 30 17 1
+  read r_current_luma = luma_1
+  read r_previous_luma = luma_2
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 120 68 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 240 136 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_1
+  read r_shading_change = shading_change
+  read r_current_luma = luma_1
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_2
+ run luma_instability 240 136 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_1
+  read r_current_luma = luma_1
+  write rw_luma_history = luma_history_2
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_1
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_2
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0
+frame A1 plain
+ input renderSize 1920 1088 upscaleSize 3840 2160 reset 0 sharpness 0 masks_and_exposure 0
+  jitter -0.25:be800000 0.166666687:3e2aaaac
+  motionVectorScale 1920:44f00000 1088:44880000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1920 1088
+  previousFrameRenderSize 1920 1088
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.746105671:3f3f00c8 0.42279321:3ed8785a
+  jitterOffset -0.25:be800000 0.166666687:3e2aaaac
+  previousFrameJitterOffset 0:00000000 -0.166666657:be2aaaaa
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.5:3f000000 0.503703713:3f00f2ba
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.746105671:3f3f00c8
+  jitterPhaseCount 32:42000000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 1:3f800000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 510
+  workGroupOffset 0 0
+  renderSize 1920 1088
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 240 136 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_2
+ run luma_pyramid 30 17 1
+  read r_current_luma = luma_2
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 30 17 1
+  read r_current_luma = luma_2
+  read r_previous_luma = luma_1
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 120 68 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 240 136 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_2
+  read r_shading_change = shading_change
+  read r_current_luma = luma_2
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_1
+ run luma_instability 240 136 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_2
+  read r_current_luma = luma_2
+  write rw_luma_history = luma_history_1
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_2
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_1
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0
+frame A2 sharpened, new pre-exposure
+ input renderSize 1920 1088 upscaleSize 3840 2160 reset 0 sharpness 0.5 masks_and_exposure 0
+  jitter 0.25:3e800000 -0.388888896:bec71c72
+  motionVectorScale 1920:44f00000 1088:44880000
+  ms_preExposure_near_far_fov_metres 8:41000000 2:40000000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1920 1088
+  previousFrameRenderSize 1920 1088
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.746105671:3f3f00c8 0.42279321:3ed8785a
+  jitterOffset 0.25:3e800000 -0.388888896:bec71c72
+  previousFrameJitterOffset -0.25:be800000 0.166666687:3e2aaaac
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.5:3f000000 0.503703713:3f00f2ba
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.746105671:3f3f00c8
+  jitterPhaseCount 32:42000000
+  deltaTime 0.00800000038:3c03126f
+  deltaPreExposure 2:40000000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 2:40000000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 510
+  workGroupOffset 0 0
+  renderSize 1920 1088
+ rcas 16
+  rcasConfig 3f000000 38003800 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 240 136 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_1
+ run luma_pyramid 30 17 1
+  read r_current_luma = luma_1
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 30 17 1
+  read r_current_luma = luma_1
+  read r_previous_luma = luma_2
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 120 68 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 240 136 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_1
+  read r_shading_change = shading_change
+  read r_current_luma = luma_1
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_2
+ run luma_instability 240 136 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_1
+  read r_current_luma = luma_1
+  write rw_luma_history = luma_history_2
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate_sharp 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_1
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_2
+  write rw_new_locks = new_locks
+ run rcas 240 135 1
+  read r_input_exposure = frame_info
+  read r_rcas_input = upscaled_2
+  write rw_upscaled_output = title_output
+ returned 0
+frame A3 full sharpening, pre-exposure 0
+ input renderSize 1920 1088 upscaleSize 3840 2160 reset 0 sharpness 1 masks_and_exposure 0
+  jitter -0.375:bec00000 -0.0555555522:bd638e38
+  motionVectorScale 1920:44f00000 1088:44880000
+  ms_preExposure_near_far_fov_metres 16:41800000 0:00000000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1920 1088
+  previousFrameRenderSize 1920 1088
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.746105671:3f3f00c8 0.42279321:3ed8785a
+  jitterOffset -0.375:bec00000 -0.0555555522:bd638e38
+  previousFrameJitterOffset 0.25:3e800000 -0.388888896:bec71c72
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.5:3f000000 0.503703713:3f00f2ba
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.746105671:3f3f00c8
+  jitterPhaseCount 32:42000000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 0.5:3f000000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 3:40400000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 510
+  workGroupOffset 0 0
+  renderSize 1920 1088
+ rcas 16
+  rcasConfig 3f800000 3c003c00 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 240 136 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_2
+ run luma_pyramid 30 17 1
+  read r_current_luma = luma_2
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 30 17 1
+  read r_current_luma = luma_2
+  read r_previous_luma = luma_1
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 120 68 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 240 136 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_2
+  read r_shading_change = shading_change
+  read r_current_luma = luma_2
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_1
+ run luma_instability 240 136 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_2
+  read r_current_luma = luma_2
+  write rw_luma_history = luma_history_1
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate_sharp 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_2
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_1
+  write rw_new_locks = new_locks
+ run rcas 240 135 1
+  read r_input_exposure = frame_info
+  read r_rcas_input = upscaled_1
+  write rw_upscaled_output = title_output
+ returned 0
+frame A4 masks and exposure given, 5 s, metres 0
+ input renderSize 1920 1088 upscaleSize 3840 2160 reset 0 sharpness 0 masks_and_exposure 1
+  jitter 0.125:3e000000 0.277777791:3e8e38e4
+  motionVectorScale 1920:44f00000 1088:44880000
+  ms_preExposure_near_far_fov_metres 5000:459c4000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 0:00000000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1920 1088
+  previousFrameRenderSize 1920 1088
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.746105671:3f3f00c8 0.42279321:3ed8785a
+  jitterOffset 0.125:3e000000 0.277777791:3e8e38e4
+  previousFrameJitterOffset -0.375:bec00000 -0.0555555522:bd638e38
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.5:3f000000 0.503703713:3f00f2ba
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.746105671:3f3f00c8
+  jitterPhaseCount 32:42000000
+  deltaTime 1:3f800000
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 4:40800000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 510
+  workGroupOffset 0 0
+  renderSize 1920 1088
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 240 136 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_1
+ run luma_pyramid 30 17 1
+  read r_current_luma = luma_1
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 30 17 1
+  read r_current_luma = luma_1
+  read r_previous_luma = luma_2
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 120 68 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 240 136 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = title_reactive_mask
+  read r_transparency_and_composition_mask = title_transparency_mask
+  read r_accumulation = accumulation_1
+  read r_shading_change = shading_change
+  read r_current_luma = luma_1
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_2
+ run luma_instability 240 136 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_1
+  read r_current_luma = luma_1
+  write rw_luma_history = luma_history_2
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_1
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_2
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0
+frame A5 smaller render size, no reset
+ input renderSize 1600 912 upscaleSize 3840 2160 reset 0 sharpness 0 masks_and_exposure 0
+  jitter -0.125:be000000 -0.277777791:be8e38e4
+  motionVectorScale 1600:44c80000 912:44640000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1600 912
+  previousFrameRenderSize 1920 1088
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.741742432:3f3de2d5 0.42279321:3ed8785a
+  jitterOffset -0.125:be000000 -0.277777791:be8e38e4
+  previousFrameJitterOffset 0.125:3e000000 0.277777791:3e8e38e4
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.416666657:3ed55555 0.422222227:3ed82d83
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.741742492:3f3de2d6
+  jitterPhaseCount 33:42040000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 5:40a00000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 375
+  workGroupOffset 0 0
+  renderSize 1600 912
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 200 114 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_2
+ run luma_pyramid 25 15 1
+  read r_current_luma = luma_2
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 25 15 1
+  read r_current_luma = luma_2
+  read r_previous_luma = luma_1
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 100 57 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 200 114 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_2
+  read r_shading_change = shading_change
+  read r_current_luma = luma_2
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_1
+ run luma_instability 200 114 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_2
+  read r_current_luma = luma_2
+  write rw_luma_history = luma_history_1
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_2
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_1
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0
+frame A6 smaller render size again
+ input renderSize 1600 912 upscaleSize 3840 2160 reset 0 sharpness 0 masks_and_exposure 0
+  jitter 0.375:3ec00000 0.055555582:3d638e40
+  motionVectorScale 1600:44c80000 912:44640000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1600 912
+  previousFrameRenderSize 1600 912
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.741742432:3f3de2d5 0.42279321:3ed8785a
+  jitterOffset 0.375:3ec00000 0.055555582:3d638e40
+  previousFrameJitterOffset -0.125:be000000 -0.277777791:be8e38e4
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.416666657:3ed55555 0.422222227:3ed82d83
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.741742492:3f3de2d6
+  jitterPhaseCount 34:42080000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 6:40c00000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 375
+  workGroupOffset 0 0
+  renderSize 1600 912
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 200 114 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_1
+ run luma_pyramid 25 15 1
+  read r_current_luma = luma_1
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 25 15 1
+  read r_current_luma = luma_1
+  read r_previous_luma = luma_2
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 100 57 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 200 114 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_1
+  read r_shading_change = shading_change
+  read r_current_luma = luma_1
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_2
+ run luma_instability 200 114 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_1
+  read r_current_luma = luma_1
+  write rw_luma_history = luma_history_2
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_1
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_2
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0
+frame A7 reset, odd, full render size
+ input renderSize 1920 1088 upscaleSize 3840 2160 reset 1 sharpness 0 masks_and_exposure 0
+  jitter -0.4375:bee00000 0.388888896:3ec71c72
+  motionVectorScale 1920:44f00000 1088:44880000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear accumulation_2 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ clear frame_info -1:bf800000 1:3f800000 0:00000000 0:00000000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1920 1088
+  previousFrameRenderSize 1600 912
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.746105671:3f3f00c8 0.42279321:3ed8785a
+  jitterOffset -0.4375:bee00000 0.388888896:3ec71c72
+  previousFrameJitterOffset 0.375:3ec00000 0.055555582:3d638e40
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.5:3f000000 0.503703713:3f00f2ba
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.746105671:3f3f00c8
+  jitterPhaseCount 32:42000000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 0:00000000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 510
+  workGroupOffset 0 0
+  renderSize 1920 1088
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 240 136 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_2
+ run luma_pyramid 30 17 1
+  read r_current_luma = luma_2
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 30 17 1
+  read r_current_luma = luma_2
+  read r_previous_luma = luma_1
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 120 68 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 240 136 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_2
+  read r_shading_change = shading_change
+  read r_current_luma = luma_2
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_1
+ run luma_instability 240 136 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_2
+  read r_current_luma = luma_2
+  write rw_luma_history = luma_history_1
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_2
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_1
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0
+frame A8 motion vector scale 0
+ input renderSize 1920 1088 upscaleSize 3840 2160 reset 0 sharpness 0 masks_and_exposure 0
+  jitter 0.0625:3d800000 -0.462962955:beed097b
+  motionVectorScale 0:00000000 0:00000000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1920 1088
+  previousFrameRenderSize 1920 1088
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.746105671:3f3f00c8 0.42279321:3ed8785a
+  jitterOffset 0.0625:3d800000 -0.462962955:beed097b
+  previousFrameJitterOffset -0.4375:bee00000 0.388888896:3ec71c72
+  motionVectorScale 0:00000000 0:00000000
+  downscaleFactor 0.5:3f000000 0.503703713:3f00f2ba
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.746105671:3f3f00c8
+  jitterPhaseCount 32:42000000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 1:3f800000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 510
+  workGroupOffset 0 0
+  renderSize 1920 1088
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 240 136 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_1
+ run luma_pyramid 30 17 1
+  read r_current_luma = luma_1
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 30 17 1
+  read r_current_luma = luma_1
+  read r_previous_luma = luma_2
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 120 68 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 240 136 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_1
+  read r_shading_change = shading_change
+  read r_current_luma = luma_1
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_2
+ run luma_instability 240 136 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_1
+  read r_current_luma = luma_1
+  write rw_luma_history = luma_history_2
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_1
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_2
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0
+frame A9 negative scale, planes the other way round, 0 ms
+ input renderSize 1920 1088 upscaleSize 3840 2160 reset 0 sharpness 0 masks_and_exposure 0
+  jitter -0.1875:be400000 -0.129629612:be04bda0
+  motionVectorScale -2:c0000000 -1:bf800000
+  ms_preExposure_near_far_fov_metres 0:00000000 1:3f800000 10000:461c4000 0.100000001:3dcccccd 0.800000012:3f4ccccd 1:3f800000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1920 1088
+  previousFrameRenderSize 1920 1088
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.746105671:3f3f00c8 0.42279321:3ed8785a
+  jitterOffset -0.1875:be400000 -0.129629612:be04bda0
+  previousFrameJitterOffset 0.0625:3d800000 -0.462962955:beed097b
+  motionVectorScale -0.00104166672:ba888889 -0.00091911765:ba70f0f1
+  downscaleFactor 0.5:3f000000 0.503703713:3f00f2ba
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.746105671:3f3f00c8
+  jitterPhaseCount 32:42000000
+  deltaTime 0:00000000
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 2:40000000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 510
+  workGroupOffset 0 0
+  renderSize 1920 1088
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 240 136 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_2
+ run luma_pyramid 30 17 1
+  read r_current_luma = luma_2
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 30 17 1
+  read r_current_luma = luma_2
+  read r_previous_luma = luma_1
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 120 68 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 240 136 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_2
+  read r_shading_change = shading_change
+  read r_current_luma = luma_2
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_1
+ run luma_instability 240 136 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_2
+  read r_current_luma = luma_2
+  write rw_luma_history = luma_history_1
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_2
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_1
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0
+frame A10 reset, even, output size 0x0, sharpened
+ input renderSize 1920 1088 upscaleSize 0 0 reset 1 sharpness 0.25 masks_and_exposure 0
+  jitter 0.3125:3ea00000 0.203703701:3e5097b4
+  motionVectorScale 1920:44f00000 1088:44880000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear accumulation_1 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ clear frame_info -1:bf800000 1:3f800000 0:00000000 0:00000000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1920 1088
+  previousFrameRenderSize 1920 1088
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.746105671:3f3f00c8 0.42279321:3ed8785a
+  jitterOffset 0.3125:3ea00000 0.203703701:3e5097b4
+  previousFrameJitterOffset -0.1875:be400000 -0.129629612:be04bda0
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.5:3f000000 0.503703713:3f00f2ba
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.746105671:3f3f00c8
+  jitterPhaseCount 32:42000000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 0:00000000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 510
+  workGroupOffset 0 0
+  renderSize 1920 1088
+ rcas 16
+  rcasConfig 3eb504f3 35a835a8 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 240 136 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_1
+ run luma_pyramid 30 17 1
+  read r_current_luma = luma_1
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 30 17 1
+  read r_current_luma = luma_1
+  read r_previous_luma = luma_2
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 120 68 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 240 136 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_1
+  read r_shading_change = shading_change
+  read r_current_luma = luma_1
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_2
+ run luma_instability 240 136 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_1
+  read r_current_luma = luma_1
+  write rw_luma_history = luma_history_2
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate_sharp 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_1
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_2
+  write rw_new_locks = new_locks
+ run rcas 240 135 1
+  read r_input_exposure = frame_info
+  read r_rcas_input = upscaled_2
+  write rw_upscaled_output = title_output
+ returned 0
+frame A11 plain after the reset
+ input renderSize 1920 1088 upscaleSize 0 0 reset 0 sharpness 0 masks_and_exposure 0
+  jitter -0.3125:bea00000 -0.351851851:beb425ed
+  motionVectorScale 1920:44f00000 1088:44880000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 1.20000005:3f99999a 1:3f800000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1920 1088
+  previousFrameRenderSize 1920 1088
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 1920 1088
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 1.20730031:3f9a88d1 0.684136808:3f2f2397
+  jitterOffset -0.3125:bea00000 -0.351851851:beb425ed
+  previousFrameJitterOffset 0.3125:3ea00000 0.203703701:3e5097b4
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.5:3f000000 0.503703713:3f00f2ba
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 1.20730031:3f9a88d1
+  jitterPhaseCount 32:42000000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 1:3f800000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 510
+  workGroupOffset 0 0
+  renderSize 1920 1088
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 240 136 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_2
+ run luma_pyramid 30 17 1
+  read r_current_luma = luma_2
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 30 17 1
+  read r_current_luma = luma_2
+  read r_previous_luma = luma_1
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 120 68 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 240 136 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_2
+  read r_shading_change = shading_change
+  read r_current_luma = luma_2
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_1
+ run luma_instability 240 136 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_2
+  read r_current_luma = luma_2
+  write rw_luma_history = luma_history_1
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_2
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_1
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0
+context B flags 0x29 maxRenderSize 2560 1440 maxUpscaleSize 3840 2160
+ image accumulation_1 R8_UNORM 2560x1440 mips 1
+ image accumulation_2 R8_UNORM 2560x1440 mips 1
+ image luma_1 R16_FLOAT 2560x1440 mips 1
+ image luma_2 R16_FLOAT 2560x1440 mips 1
+ image farthest_depth_or_luma_instability R16_FLOAT 2560x1440 mips 1
+ image shading_change R8_UNORM 1280x720 mips 1
+ image new_locks R8_UNORM 3840x2160 mips 1
+ image upscaled_1 R16G16B16A16_FLOAT 3840x2160 mips 1
+ image upscaled_2 R16G16B16A16_FLOAT 3840x2160 mips 1
+ image spd_mips R16G16_FLOAT 1280x720 mips 0
+ image farthest_depth_mip1 R16_FLOAT 1280x720 mips 1
+ image luma_history_1 R16G16B16A16_FLOAT 2560x1440 mips 1
+ image luma_history_2 R16G16B16A16_FLOAT 2560x1440 mips 1
+ image spd_counter R32_UINT 1x1 mips 1
+ image dilated_reactive_masks R8G8B8A8_UNORM 2560x1440 mips 1
+ image zero_mask R8_UNORM 1x1 mips 1
+ image zero_exposure R32G32_FLOAT 1x1 mips 1
+ image frame_info R32G32B32A32_FLOAT 1x1 mips 1
+ pass luma_pyramid permutation 0x16
+ pass rcas permutation 0x16
+ pass prepare_inputs permutation 0x16
+ pass prepare_reactivity permutation 0x16
+ pass shading_change permutation 0x16
+ pass accumulate permutation 0x16
+ pass accumulate_sharp permutation 0x36
+ pass shading_change_pyramid permutation 0x16
+ pass luma_instability permutation 0x16
+ created 0
+frame B0 first, 23 rows of SPD tiles
+ input renderSize 2560 1440 upscaleSize 3840 2160 reset 0 sharpness 0 masks_and_exposure 0
+  jitter 0:00000000 -0.166666657:be2aaaaa
+  motionVectorScale 2560:45200000 1440:44b40000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear accumulation_1 0:00000000 0:00000000 0:00000000 0:00000000
+ clear accumulation_2 0:00000000 0:00000000 0:00000000 0:00000000
+ clear luma_1 0:00000000 0:00000000 0:00000000 0:00000000
+ clear luma_2 0:00000000 0:00000000 0:00000000 0:00000000
+ clear accumulation_1 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ clear frame_info -1:bf800000 1:3f800000 0:00000000 0:00000000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 2560 1440
+  previousFrameRenderSize 0 0
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 0 0
+  maxRenderSize 2560 1440
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.751632333:3f406afa 0.42279321:3ed8785a
+  jitterOffset 0:00000000 -0.166666657:be2aaaaa
+  previousFrameJitterOffset 0:00000000 0:00000000
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.666666687:3f2aaaab 0.666666687:3f2aaaab
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.751632392:3f406afb
+  jitterPhaseCount 18:41900000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 0:00000000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 11
+  numWorkGroups 920
+  workGroupOffset 0 0
+  renderSize 2560 1440
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 320 180 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_1
+ run luma_pyramid 40 23 1
+  read r_current_luma = luma_1
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 40 23 1
+  read r_current_luma = luma_1
+  read r_previous_luma = luma_2
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 160 90 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 320 180 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_1
+  read r_shading_change = shading_change
+  read r_current_luma = luma_1
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_2
+ run luma_instability 320 180 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_1
+  read r_current_luma = luma_1
+  write rw_luma_history = luma_history_2
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_1
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_2
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0
+frame B1 plain
+ input renderSize 2560 1440 upscaleSize 3840 2160 reset 0 sharpness 0.5 masks_and_exposure 0
+  jitter -0.25:be800000 0.166666687:3e2aaaac
+  motionVectorScale 2560:45200000 1440:44b40000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 2560 1440
+  previousFrameRenderSize 2560 1440
+  upscaleSize 3840 2160
+  previousFrameUpscaleSize 3840 2160
+  maxRenderSize 2560 1440
+  maxUpscaleSize 3840 2160
+  deviceToViewDepth -1.00000998e-05:b727c61a 0.100001:3dcccd53 0.751632333:3f406afa 0.42279321:3ed8785a
+  jitterOffset -0.25:be800000 0.166666687:3e2aaaac
+  previousFrameJitterOffset 0:00000000 -0.166666657:be2aaaaa
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.666666687:3f2aaaab 0.666666687:3f2aaaab
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.751632392:3f406afb
+  jitterPhaseCount 18:41900000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 1:3f800000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 11
+  numWorkGroups 920
+  workGroupOffset 0 0
+  renderSize 2560 1440
+ rcas 16
+  rcasConfig 3f000000 38003800 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 320 180 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_2
+ run luma_pyramid 40 23 1
+  read r_current_luma = luma_2
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 40 23 1
+  read r_current_luma = luma_2
+  read r_previous_luma = luma_1
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 160 90 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 320 180 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_2
+  read r_shading_change = shading_change
+  read r_current_luma = luma_2
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_1
+ run luma_instability 320 180 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_2
+  read r_current_luma = luma_2
+  write rw_luma_history = luma_history_1
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate_sharp 480 270 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_2
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_1
+  write rw_new_locks = new_locks
+ run rcas 240 135 1
+  read r_input_exposure = frame_info
+  read r_rcas_input = upscaled_1
+  write rw_upscaled_output = title_output
+ returned 0
+context C flags 0x39 maxRenderSize 1280 720 maxUpscaleSize 2560 1440
+ image accumulation_1 R8_UNORM 1280x720 mips 1
+ image accumulation_2 R8_UNORM 1280x720 mips 1
+ image luma_1 R16_FLOAT 1280x720 mips 1
+ image luma_2 R16_FLOAT 1280x720 mips 1
+ image farthest_depth_or_luma_instability R16_FLOAT 1280x720 mips 1
+ image shading_change R8_UNORM 640x360 mips 1
+ image new_locks R8_UNORM 2560x1440 mips 1
+ image upscaled_1 R16G16B16A16_FLOAT 2560x1440 mips 1
+ image upscaled_2 R16G16B16A16_FLOAT 2560x1440 mips 1
+ image spd_mips R16G16_FLOAT 640x360 mips 0
+ image farthest_depth_mip1 R16_FLOAT 640x360 mips 1
+ image luma_history_1 R16G16B16A16_FLOAT 1280x720 mips 1
+ image luma_history_2 R16G16B16A16_FLOAT 1280x720 mips 1
+ image spd_counter R32_UINT 1x1 mips 1
+ image dilated_reactive_masks R8G8B8A8_UNORM 1280x720 mips 1
+ image zero_mask R8_UNORM 1x1 mips 1
+ image zero_exposure R32G32_FLOAT 1x1 mips 1
+ image frame_info R32G32B32A32_FLOAT 1x1 mips 1
+ pass luma_pyramid permutation 0x16
+ pass rcas permutation 0x16
+ pass prepare_inputs permutation 0x16
+ pass prepare_reactivity permutation 0x16
+ pass shading_change permutation 0x16
+ pass accumulate permutation 0x16
+ pass accumulate_sharp permutation 0x36
+ pass shading_change_pyramid permutation 0x16
+ pass luma_instability permutation 0x16
+ created 0
+frame C0 first, infinite far plane
+ input renderSize 1280 720 upscaleSize 2560 1440 reset 0 sharpness 0 masks_and_exposure 0
+  jitter 0:00000000 -0.166666657:be2aaaaa
+  motionVectorScale 1280:44a00000 720:44340000
+  ms_preExposure_near_far_fov_metres 16:41800000 1:3f800000 0.100000001:3dcccccd 10000:461c4000 0.800000012:3f4ccccd 1:3f800000
+ clear accumulation_1 0:00000000 0:00000000 0:00000000 0:00000000
+ clear accumulation_2 0:00000000 0:00000000 0:00000000 0:00000000
+ clear luma_1 0:00000000 0:00000000 0:00000000 0:00000000
+ clear luma_2 0:00000000 0:00000000 0:00000000 0:00000000
+ clear accumulation_1 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ clear frame_info -1:bf800000 1:3f800000 0:00000000 0:00000000
+ clear reconstructed_previous_depth 0:00000000 0:00000000 0:00000000 0:00000000
+ clear spd_counter 0:00000000 0:00000000 0:00000000 0:00000000
+ main 148
+  renderSize 1280 720
+  previousFrameRenderSize 0 0
+  upscaleSize 2560 1440
+  previousFrameUpscaleSize 0 0
+  maxRenderSize 1280 720
+  maxUpscaleSize 2560 1440
+  deviceToViewDepth -1.1920929e-07:b4000000 0.100000001:3dcccccd 0.751632333:3f406afa 0.42279321:3ed8785a
+  jitterOffset 0:00000000 -0.166666657:be2aaaaa
+  previousFrameJitterOffset 0:00000000 0:00000000
+  motionVectorScale 1:3f800000 1:3f800000
+  downscaleFactor 0.5:3f000000 0.5:3f000000
+  motionVectorJitterCancellation 0:00000000 0:00000000
+  tanHalfFOV 0.751632392:3f406afb
+  jitterPhaseCount 32:42000000
+  deltaTime 0.0160000008:3c83126f
+  deltaPreExposure 1:3f800000
+  viewSpaceToMetersFactor 1:3f800000
+  frameIndex 0:00000000
+  velocityFactor 1:3f800000
+  reactivenessScale 1:3f800000
+  shadingChangeScale 1:3f800000
+  accumulationAddedPerFrame 0.333333343:3eaaaaab
+  minDisocclusionAccumulation -0.333333343:beaaaaab
+ spd 24
+  mips 10
+  numWorkGroups 240
+  workGroupOffset 0 0
+  renderSize 1280 720
+ rcas 16
+  rcasConfig 3e800000 34003400 00000000 00000000
+ clear spd_mips 0:00000000 0:00000000 0:00000000 0:00000000
+ run prepare_inputs 160 90 1
+  read r_input_motion_vectors = title_motion_vectors
+  read r_input_depth = title_depth
+  read r_input_color_jittered = title_color
+  write rw_dilated_motion_vectors = dilated_motion_vectors
+  write rw_dilated_depth = dilated_depth
+  write rw_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  write rw_farthest_depth = farthest_depth_or_luma_instability
+  write rw_current_luma = luma_1
+ run luma_pyramid 20 12 1
+  read r_current_luma = luma_1
+  read r_farthest_depth = farthest_depth_or_luma_instability
+  write rw_spd_global_atomic = spd_counter
+  write rw_frame_info = frame_info
+  write rw_spd_mip5 = spd_mips mip 5
+  write rw_farthest_depth_mip1 = farthest_depth_mip1
+ run shading_change_pyramid 20 12 1
+  read r_current_luma = luma_1
+  read r_previous_luma = luma_2
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_input_exposure = frame_info
+  write rw_spd_global_atomic = spd_counter
+  write rw_spd_mip0 = spd_mips mip 0
+  write rw_spd_mip1 = spd_mips mip 1
+  write rw_spd_mip2 = spd_mips mip 2
+  write rw_spd_mip3 = spd_mips mip 3
+  write rw_spd_mip4 = spd_mips mip 4
+  write rw_spd_mip5 = spd_mips mip 5
+ run shading_change 80 45 1
+  read r_spd_mips = spd_mips
+  write rw_shading_change = shading_change
+ run prepare_reactivity 160 90 1
+  read r_reconstructed_previous_nearest_depth = reconstructed_previous_depth
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_dilated_depth = dilated_depth
+  read r_reactive_mask = zero_mask
+  read r_transparency_and_composition_mask = zero_mask
+  read r_accumulation = accumulation_1
+  read r_shading_change = shading_change
+  read r_current_luma = luma_1
+  read r_input_exposure = frame_info
+  write rw_dilated_reactive_masks = dilated_reactive_masks
+  write rw_new_locks = new_locks
+  write rw_accumulation = accumulation_2
+ run luma_instability 160 90 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_luma_history = luma_history_1
+  read r_current_luma = luma_1
+  write rw_luma_history = luma_history_2
+  write rw_luma_instability = farthest_depth_or_luma_instability
+ run accumulate 320 180 1
+  read r_input_exposure = frame_info
+  read r_dilated_reactive_masks = dilated_reactive_masks
+  read r_dilated_motion_vectors = dilated_motion_vectors
+  read r_internal_upscaled_color = upscaled_1
+  read r_farthest_depth_mip1 = farthest_depth_mip1
+  read r_luma_instability = farthest_depth_or_luma_instability
+  read r_input_color_jittered = title_color
+  write rw_internal_upscaled_color = upscaled_2
+  write rw_upscaled_output = title_output
+  write rw_new_locks = new_locks
+ returned 0

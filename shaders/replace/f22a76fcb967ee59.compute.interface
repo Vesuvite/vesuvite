@@ -1,0 +1,11 @@
+# f22a76fcb967ee59.compute.hlsl: host user-data words, pinned to the layout the replacement was compiled against
+user 8 group-base
+user 9 view-address 1 8
+user 10 view-address-hi 1 8
+user 11 structure 0 1 8
+user 12 view-address 1 24
+user 13 view-address-hi 1 24
+user 14 structure 1 1 24
+user 15 view-address 1 48
+user 16 view-address-hi 1 48
+user 17 structure 2 1 48

@@ -1,0 +1,25 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp rt_copy_pool.comp -o rt_copy_pool.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) buffer PoolBuf { uint d[]; };
+
+layout(push_constant) uniform Push {
+    uint64_t pool_va;
+    uint dst_offset;
+    uint src_offset;
+    uint dwords;
+    uint threads;
+} pc;
+
+void main() {
+    PoolBuf pool = PoolBuf(pc.pool_va);
+    uint dst_w = pc.dst_offset >> 2u;
+    uint src_w = pc.src_offset >> 2u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.dwords; i += pc.threads) {
+        pool.d[dst_w + i] = pool.d[src_w + i];
+    }
+}

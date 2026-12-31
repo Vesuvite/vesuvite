@@ -1,0 +1,8 @@
+# caf96a3229145fa6.compute.hlsl: host user-data words, pinned to the layout the replacement was compiled against
+user 10 group-base
+user 11 view-address 1 24
+user 12 view-address-hi 1 24
+user 13 memory-base
+sampler 0 00000000 00c00000 18500000 00000000
+sampler 1 00000000 00c00000 14500000 00000000
+sampler 2 00000092 00c00000 14500000 00000000

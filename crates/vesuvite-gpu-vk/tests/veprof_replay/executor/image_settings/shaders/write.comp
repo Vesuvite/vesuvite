@@ -1,0 +1,16 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "noise.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(push_constant) uniform P { uvec2 cells; float base_z; float step_z; float noise; uint order; } p;
+layout(set = 0, binding = 6, rgba16f) uniform writeonly image2D hdr_out;
+layout(set = 0, binding = 7, r32f) uniform writeonly image2D linear_z_out;
+layout(set = 0, binding = 8, r8) uniform writeonly image2D mask_out;
+void main() {
+    uvec2 at = gl_GlobalInvocationID.xy;
+    vec2 uv = vec2(at) / 2048.0;
+    float grain = p.noise * noise(at, 7u);
+    imageStore(hdr_out, ivec2(at), vec4(uv + grain, uv.x * uv.y + grain, 1.0));
+    imageStore(linear_z_out, ivec2(at), vec4(uv.x + 0.25 * uv.y));
+    imageStore(mask_out, ivec2(at), vec4(uv.y > 0.4 ? 1.0 : 0.0));
+}

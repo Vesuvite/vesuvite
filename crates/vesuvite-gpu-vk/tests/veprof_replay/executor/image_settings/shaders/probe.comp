@@ -1,0 +1,15 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+layout(local_size_x = 64) in;
+layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer Words { uvec4 at[]; };
+layout(buffer_reference, std430, buffer_reference_align = 16) writeonly buffer Sums { uint at[]; };
+layout(push_constant) uniform P { Words words; Sums sums; uint mask; uint scattered; } p;
+void main() {
+    uint id = gl_GlobalInvocationID.x, sum = 0u, x = id * 2654435761u;
+    for (uint i = 0u; i < 8u; i++) {
+        x = x * 1664525u + 1013904223u;
+        sum += p.words.at[(p.scattered != 0u ? x >> 4 : id * 8u + i) & p.mask].x;
+    }
+    p.sums.at[id & 1023u] = sum;
+}

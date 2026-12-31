@@ -1,0 +1,171 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer U32Src { uint v[]; };
+layout(buffer_reference, std430, buffer_reference_align = 8) readonly buffer U64Src { uvec2 v[]; };
+layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer U128Src { uvec4 v[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) writeonly buffer U32Dst { uint v[]; };
+layout(buffer_reference, std430, buffer_reference_align = 16) writeonly buffer U128Dst { uvec4 v[]; };
+
+layout(push_constant) uniform Push {
+    uint64_t src_va;
+    uint64_t dst_va;
+    uint64_t lut_va;
+    uint width;
+    uint height;
+    uint depth;
+    uint row_pitch;
+    uint depth_pitch;
+    uint base;
+    uint slab_bytes;
+    uint pitch_blocks;
+    uint units_x;
+    uint groups_x;
+    uint shape;
+    uint tail0;
+    uint tail1;
+    uint tail2;
+} pc;
+
+uint64_t src_row_base(uint y, uint z, uint align_log2, uint bl0, uint bl1, uint bl2, bool thick, bool linear) {
+    uint slab = thick ? (z >> bl2) : z;
+    uint zi = thick ? (z & ((1u << bl2) - 1u)) : 0u;
+    uint64_t sub = uint64_t(pc.base) + uint64_t(slab) * uint64_t(pc.slab_bytes);
+    if (linear) {
+        uint64_t row = (uint64_t(y) * uint64_t(pc.pitch_blocks)) << align_log2;
+        return sub + row;
+    }
+    uint yp = y + pc.tail1;
+    uint zp = zi + pc.tail2;
+    uint bw = 1u << bl0;
+    uint bh = 1u << bl1;
+    U32Src lut = U32Src(pc.lut_va);
+    uint64_t macro_row = (uint64_t(yp >> bl1) * uint64_t(pc.pitch_blocks)) << align_log2;
+    uint yz_micro = lut.v[bw + (yp & (bh - 1u))] | lut.v[bw + bh + zp];
+    return sub + macro_row + uint64_t(yz_micro);
+}
+
+uint64_t src_elem_offset(uint64_t row_base, uint x, uint elem_log2, uint align_log2, uint bl0, bool linear) {
+    if (linear) {
+        return row_base + (uint64_t(x) << elem_log2);
+    }
+    uint xp = x + pc.tail0;
+    uint bw = 1u << bl0;
+    U32Src lut = U32Src(pc.lut_va);
+    uint64_t macro_col = uint64_t(xp >> bl0) << align_log2;
+    return row_base + macro_col + uint64_t(lut.v[xp & (bw - 1u)]);
+}
+
+uvec4 load_16(U32Src src4, uint64_t s, bool src_aligned) {
+    if (src_aligned && (uint(s) & 15u) == 0u) {
+        return U128Src(pc.src_va).v[uint(s >> 4ul)];
+    }
+    uint si = uint(s >> 2ul);
+    return uvec4(src4.v[si], src4.v[si + 1u], src4.v[si + 2u], src4.v[si + 3u]);
+}
+
+uvec2 load_8(U32Src src4, uint64_t s, bool src_aligned) {
+    if (src_aligned && (uint(s) & 7u) == 0u) {
+        return U64Src(pc.src_va).v[uint(s >> 3ul)];
+    }
+    uint si = uint(s >> 2ul);
+    return uvec2(src4.v[si], src4.v[si + 1u]);
+}
+
+void main() {
+    uint group = gl_WorkGroupID.y * pc.groups_x + gl_WorkGroupID.x;
+    uint unit = group * 64u + gl_LocalInvocationID.x;
+    uint total_rows = pc.height * pc.depth;
+    uint row_idx = unit / pc.units_x;
+    if (row_idx >= total_rows) {
+        return;
+    }
+    uint ux = unit - row_idx * pc.units_x;
+    uint z = (pc.depth > 1u) ? (row_idx / pc.height) : 0u;
+    uint y = (pc.depth > 1u) ? (row_idx - z * pc.height) : row_idx;
+
+    uint elem_log2 = pc.shape & 15u;
+    uint align_log2 = (pc.shape >> 4u) & 63u;
+    uint bl0 = (pc.shape >> 10u) & 63u;
+    uint bl1 = (pc.shape >> 16u) & 63u;
+    uint bl2 = (pc.shape >> 22u) & 63u;
+    uint flags = pc.shape >> 28u;
+    bool thick = (flags & 1u) != 0u;
+    bool linear = (flags & 2u) != 0u;
+    bool dst_vec16 = (flags & 4u) != 0u;
+    bool src_aligned = (flags & 8u) != 0u;
+
+    U32Src src4 = U32Src(pc.src_va);
+    uint64_t row_base = src_row_base(y, z, align_log2, bl0, bl1, bl2, thick, linear);
+    uint64_t dst_row = uint64_t(z) * uint64_t(pc.depth_pitch) + uint64_t(y) * uint64_t(pc.row_pitch);
+
+    if (dst_vec16) {
+        uint per_unit = 16u >> elem_log2;
+        uint x0 = ux * per_unit;
+        uvec4 out_v = uvec4(0u);
+        if (elem_log2 == 4u) {
+            uint64_t s = src_elem_offset(row_base, x0, elem_log2, align_log2, bl0, linear);
+            out_v = load_16(src4, s, src_aligned);
+        } else if (elem_log2 == 3u) {
+            uint64_t s0 = src_elem_offset(row_base, x0, elem_log2, align_log2, bl0, linear);
+            out_v.xy = load_8(src4, s0, src_aligned);
+            if (x0 + 1u < pc.width) {
+                uint64_t s1 = src_elem_offset(row_base, x0 + 1u, elem_log2, align_log2, bl0, linear);
+                out_v.zw = load_8(src4, s1, src_aligned);
+            }
+        } else {
+            uint w[4] = uint[4](0u, 0u, 0u, 0u);
+            uint bpe = 1u << elem_log2;
+            uint count = min(per_unit, pc.width - x0);
+            for (uint k = 0u; k < count; ++k) {
+                uint64_t s = src_elem_offset(row_base, x0 + k, elem_log2, align_log2, bl0, linear);
+                uint word = src4.v[uint(s >> 2ul)];
+                uint val = (elem_log2 == 2u)
+                    ? word
+                    : bitfieldExtract(word, int((uint(s) & 3u) * 8u), int(bpe * 8u));
+                uint byte_pos = k << elem_log2;
+                w[byte_pos >> 2u] |= val << ((byte_pos & 3u) * 8u);
+            }
+            out_v = uvec4(w[0], w[1], w[2], w[3]);
+        }
+        uint64_t dst_off = dst_row + (uint64_t(ux) << 4ul);
+        U128Dst(pc.dst_va).v[uint(dst_off >> 4ul)] = out_v;
+        return;
+    }
+
+    U32Dst dst4 = U32Dst(pc.dst_va);
+    if (elem_log2 == 4u) {
+        uint64_t s = src_elem_offset(row_base, ux, elem_log2, align_log2, bl0, linear);
+        uvec4 v = load_16(src4, s, src_aligned);
+        uint di = uint((dst_row + (uint64_t(ux) << 4ul)) >> 2ul);
+        dst4.v[di] = v.x;
+        dst4.v[di + 1u] = v.y;
+        dst4.v[di + 2u] = v.z;
+        dst4.v[di + 3u] = v.w;
+    } else if (elem_log2 == 3u) {
+        uint64_t s = src_elem_offset(row_base, ux, elem_log2, align_log2, bl0, linear);
+        uvec2 v = load_8(src4, s, src_aligned);
+        uint di = uint((dst_row + (uint64_t(ux) << 3ul)) >> 2ul);
+        dst4.v[di] = v.x;
+        dst4.v[di + 1u] = v.y;
+    } else if (elem_log2 == 2u) {
+        uint64_t s = src_elem_offset(row_base, ux, elem_log2, align_log2, bl0, linear);
+        dst4.v[uint((dst_row >> 2ul) + uint64_t(ux))] = src4.v[uint(s >> 2ul)];
+    } else {
+        uint per_word = 4u >> elem_log2;
+        uint bpe = 1u << elem_log2;
+        uint x0 = ux * per_word;
+        uint count = min(per_word, pc.width - x0);
+        uint packed = 0u;
+        for (uint k = 0u; k < count; ++k) {
+            uint64_t s = src_elem_offset(row_base, x0 + k, elem_log2, align_log2, bl0, linear);
+            uint word = src4.v[uint(s >> 2ul)];
+            uint val = bitfieldExtract(word, int((uint(s) & 3u) * 8u), int(bpe * 8u));
+            packed |= val << ((k << elem_log2) * 8u);
+        }
+        dst4.v[uint((dst_row >> 2ul) + uint64_t(ux))] = packed;
+    }
+}

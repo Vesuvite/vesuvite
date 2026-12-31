@@ -1,0 +1,11 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "probe.glsl"
+
+layout(local_size_x = 1) in;
+
+void main() {
+    uint at = row_at(gl_WorkGroupID.x);
+    for (uint i = 0; i < WORDS; i++) views[ROWS_SLOT].v[at + i] = pc.w[i];
+    views[ROWS_SLOT].v[at + 64] = views[VIEW_SLOT].v[0];
+}

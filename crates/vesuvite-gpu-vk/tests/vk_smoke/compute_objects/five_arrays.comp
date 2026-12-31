@@ -1,0 +1,24 @@
+#version 460
+#extension GL_EXT_samplerless_texture_functions : require
+// glslangValidator -V --target-env vulkan1.3 -S comp five_arrays.comp -o five_arrays.comp.spv
+#extension GL_EXT_nonuniform_qualifier : require
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0) uniform texture2D images[];
+layout(set = 0, binding = 2) buffer Words { uint d[]; } words[];
+layout(set = 0, binding = 3) uniform utextureBuffer texels[];
+layout(set = 0, binding = 4) uniform sampler samplers[];
+layout(set = 0, binding = 6, r32ui) uniform readonly uimageBuffer stores[];
+layout(push_constant) uniform Push { uvec2 a, b; uint user[28]; } pc;
+const uint OUT = 3;
+
+void main() {
+    uint base = pc.user[0], view = base + 1, image = base + 2, point = pc.user[1];
+    uvec4 rgba = uvec4(round(textureLod(sampler2D(images[image], samplers[point]), vec2(0.625, 0.375), 0.0) * 255.0));
+    words[OUT].d[0] = words[base].d[5];
+    words[OUT].d[1] = texelFetch(texels[base], 6).x;
+    words[OUT].d[2] = words[view].d[7];
+    words[OUT].d[3] = imageLoad(stores[view], 8).x;
+    words[OUT].d[4] = texelFetch(texels[view], 9).x;
+    for (uint i = 0; i < 4; ++i) words[OUT].d[5 + i] = rgba[i];
+    words[OUT].d[9] = uint(words[base].d.length());
+}

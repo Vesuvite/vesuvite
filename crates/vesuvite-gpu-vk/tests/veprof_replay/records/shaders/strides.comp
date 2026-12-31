@@ -1,0 +1,9 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "interface.glsl"
+layout(local_size_x = 1) in;
+
+// Takes the slot of entry 0 of table 1 from push data and the strides of entries 0 and 2 from their records.
+void main() {
+    buffers[push.words[10] & 0xfffffu].words[0] = table_word(5, 0u, 3u) + table_word(5, 2u, 3u);
+}

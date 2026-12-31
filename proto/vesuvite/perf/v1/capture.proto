@@ -1,0 +1,746 @@
+syntax = "proto3";
+
+package vesuvite.perf.v1;
+
+enum FramePhase {
+  FRAME_PHASE_UNSPECIFIED = 0;
+  FRAME_PHASE_BOOT = 1;
+  FRAME_PHASE_MENU = 2;
+  FRAME_PHASE_3D = 3;
+}
+
+enum CounterKind {
+  COUNTER_KIND_UNSPECIFIED = 0;
+  COUNTER_KIND_COUNTER = 1;
+  COUNTER_KIND_GAUGE = 2;
+}
+
+enum QueueKind {
+  QUEUE_KIND_UNSPECIFIED = 0;
+  QUEUE_KIND_DIRECT = 1;
+  QUEUE_KIND_COMPUTE = 2;
+  QUEUE_KIND_COPY = 3;
+  QUEUE_KIND_LAYER = 4;
+}
+
+message Capture {
+  uint32 format = 1;
+  repeated RunHeader headers = 2;
+  repeated StringEntry strings = 3;
+  repeated CounterDef counter_defs = 4;
+  repeated CounterSample counter_samples = 5;
+  repeated FrameSample frames = 6;
+  repeated MemorySnapshot memory_snapshots = 7;
+  repeated SubsystemSnapshot subsystem_snapshots = 8;
+  repeated ShaderTimingBlock shader_timings = 9;
+  repeated SlowFrameRecord slow_frames = 10;
+  repeated RunFooter footers = 11;
+  repeated PipelineInputBlob input_blobs = 12;
+  repeated PipelineInputSample pipeline_inputs = 13;
+  repeated CpuProfileBlock cpu_profile = 14;
+  repeated Stretch stretches = 15;
+}
+
+enum StretchPart {
+  STRETCH_PART_UNSPECIFIED = 0;
+  STRETCH_PART_WARM_UP = 1;
+  STRETCH_PART_MEASURED = 2;
+  STRETCH_PART_COOL_DOWN = 3;
+}
+
+// One part of a camera flight, written when it ends. Timestamps share the clock of FrameSample.timestamp_ns.
+message Stretch {
+  uint32 name_id = 1;
+  StretchPart part = 2;
+  uint64 start_ns = 3;
+  uint64 end_ns = 4;
+  // Textures and geometry unpacked during it, and the seconds of it with more than 1 MB each.
+  uint64 loaded_bytes = 5;
+  uint64 loading_ms = 6;
+  // It began at its loading limit, not when the place was loaded.
+  bool started_loading = 7;
+}
+
+message RunHeader {
+  string git_commit = 1;
+  string gpu_name = 2;
+  string driver_version = 3;
+  string vulkan_version = 4;
+  string os = 5;
+  string arch = 6;
+  uint32 card_budget_mb = 7;
+  bool placed_arenas = 8;
+  bool card_times = 9;
+  string display_mode = 10;
+  uint64 start_unix_ms = 11;
+  map<string, string> env_flags = 12;
+  string build_profile = 13;
+  PipelineInputConfig pipeline_inputs = 14;
+  bool breadcrumbs = 15;
+  bool cpu_profile = 16;
+  uint32 cpu_profile_hz = 17;
+}
+
+// On-CPU leaf samples of one thread in one function.
+message CpuProfileEntry {
+  uint32 thread_name_id = 1;
+  uint32 tid = 2;
+  uint32 module_name_id = 3;
+  uint32 symbol_name_id = 4;
+  // Start of the function, relative to its module's base.
+  uint64 function_offset = 5;
+  uint64 samples = 6;
+}
+
+// Timestamps share the clock of FrameSample.timestamp_ns.
+message CpuProfileBlock {
+  uint64 start_ns = 1;
+  uint64 end_ns = 2;
+  // On-CPU time one sample stands for.
+  uint64 sample_period_ns = 3;
+  uint64 lost_samples = 4;
+  uint32 threads_sampled = 5;
+  uint32 threads_unavailable = 6;
+  repeated CpuProfileEntry entries = 7;
+}
+
+message StringEntry {
+  uint32 id = 1;
+  string value = 2;
+}
+
+message CounterDef {
+  uint32 id = 1;
+  uint32 name_id = 2;
+  uint32 unit_id = 3;
+  CounterKind kind = 4;
+  map<string, string> labels = 5;
+}
+
+message CounterSample {
+  uint64 timestamp_ns = 1;
+  repeated uint64 raw_values = 2;
+}
+
+message PrepPhaseBreakdown {
+  uint64 plan_us = 1;
+  uint64 census_us = 2;
+  uint64 begin_us = 3;
+  uint64 ask_us = 4;
+  uint64 refresh_us = 5;
+  uint64 textures_us = 6;
+  uint64 open_uses_us = 7;
+  uint64 small_sends_us = 8;
+  uint64 heap_feed_us = 9;
+  uint64 copy_route_us = 10;
+  uint64 side_us = 11;
+  uint64 behind_us = 12;
+  uint64 flight_us = 13;
+  uint64 settle_us = 14;
+}
+
+message FrameSample {
+  uint64 frame_index = 1;
+  uint64 timestamp_ns = 2;
+  FramePhase phase = 3;
+  uint64 frame_us = 4;
+  uint64 prep_us = 5;
+  uint64 submit_us = 6;
+  uint64 sync_us = 7;
+  uint64 reap_us = 8;
+  uint64 present_wait_us = 9;
+  uint32 in_flight = 10;
+  uint32 exec_calls = 11;
+  uint64 desc_writes = 12;
+  uint64 draws = 13;
+  uint64 dispatches = 14;
+  PrepPhaseBreakdown prep_phases = 15;
+  // From the present before to the last submission of this frame, the CPU's waits in it included.
+  uint64 cpu_us = 16;
+  // With work of ours on the card.
+  uint64 card_us = 17;
+}
+
+message VkMemPools {
+  uint64 streamed_mb = 1;
+  uint64 textures_mb = 2;
+  uint64 copies_mb = 3;
+  uint64 fed_heap_mb = 4;
+  uint64 ray_tracing_mb = 5;
+  uint64 bind_mb = 6;
+  uint64 upload_mb = 7;
+  uint64 read_back_mb = 8;
+  uint64 alias_pool_mb = 9;
+  uint64 other_mb = 10;
+}
+
+message PlacedArenaStats {
+  uint64 count = 1;
+  uint64 mb = 2;
+  uint64 made = 3;
+  uint64 placed = 4;
+  uint64 taken_out = 5;
+  uint64 alive_count = 6;
+  uint64 alive_mb = 7;
+  uint64 closes_nothing_sent = 8;
+}
+
+message MemorySnapshot {
+  uint64 timestamp_ns = 1;
+  uint64 rss_mb = 2;
+  uint64 pss_mb = 3;
+  uint64 anon_mb = 4;
+  uint64 anon_huge_mb = 5;
+  uint64 title_va_mb = 6;
+  uint64 vram_mb = 7;
+  uint64 vram_budget_mb = 8;
+  VkMemPools vkmem = 9;
+  uint64 slabs = 10;
+  uint64 slab_used_mb = 11;
+  uint64 slab_spare_mb = 12;
+  PlacedArenaStats placed = 13;
+  uint64 non_local_mb = 14;
+  uint64 slab_spare_count = 15;
+}
+
+message Set0UploadStats {
+  uint64 holds = 1;
+  uint64 wait_ns_sum = 2;
+  uint64 wait_ns_max = 3;
+  uint64 held_ns_sum = 4;
+  uint64 held_ns_max = 5;
+  uint64 staged_batches = 6;
+  uint64 staged_bytes = 7;
+  uint64 upload_grows = 8;
+}
+
+message LtoStats {
+  uint64 queued = 1;
+  uint64 swapped = 2;
+  uint64 failed = 3;
+  uint64 dropped_full = 4;
+  uint64 link_ms = 5;
+}
+
+message BarrierSiteCount {
+  uint32 site_name_id = 1;
+  uint64 calls = 2;
+  uint64 ended_pass = 3;
+  uint64 back_to_back = 4;
+  uint64 img = 5;
+  uint64 buf = 6;
+  uint64 mem = 7;
+  uint64 lay = 8;
+}
+
+message TransferStats {
+  uint64 small_sends_count = 1;
+  uint64 small_sends_bytes = 2;
+  uint64 readbacks_count = 3;
+  uint64 readbacks_bytes = 4;
+}
+
+message SubsystemSnapshot {
+  uint64 timestamp_ns = 1;
+  Set0UploadStats vk_set0_upload = 2;
+  LtoStats lto = 3;
+  repeated BarrierSiteCount barrier_sites = 4;
+  TransferStats transfers = 5;
+}
+
+message ShaderTimingEntry {
+  uint32 shader_name_id = 1;
+  QueueKind queue_kind = 2;
+  uint64 gpu_us_total = 3;
+  uint64 invocations = 4;
+  uint64 longest_us = 5;
+  // Of `invocations`, those that began with no barrier since the shader before them: the two ran together, and the time between them is not split exactly.
+  uint64 overlapped = 6;
+}
+
+message ShaderTimingBlock {
+  uint64 timestamp_ns = 1;
+  uint64 window_id = 2;
+  uint64 frame_start = 3;
+  uint64 frame_end = 4;
+  repeated ShaderTimingEntry entries = 5;
+}
+
+message SlowFrameRecord {
+  uint64 frame_index = 1;
+  uint64 timestamp_ns = 2;
+  FramePhase phase = 3;
+  uint64 frame_us = 4;
+  uint64 threshold_us = 5;
+  FrameSample sample = 6;
+  uint64 trigger_sync_us = 7;
+  uint64 trigger_present_wait_us = 8;
+  uint64 trigger_prep_us = 9;
+  uint64 trigger_desc_writes = 10;
+  uint32 trigger_reason_id = 11;
+}
+
+message RunFooter {
+  uint64 end_unix_ms = 1;
+  uint64 total_frames = 2;
+  uint64 dropped_messages = 3;
+  string stop_reason = 4;
+  uint64 input_samples_written = 5;
+  uint64 input_blobs_written = 6;
+  uint64 input_blobs_deduped = 7;
+  uint64 input_bytes_written = 8;
+  uint64 input_dropped_backlog = 9;
+  uint64 input_dropped_staging_pool = 10;
+  uint64 input_dropped_pass_cap = 11;
+  uint64 input_dropped_flight_failed = 12;
+  uint64 input_dropped_readback_failed = 13;
+  uint64 input_dropped_publish_queue = 14;
+  PairCaptureReport pairs = 15;
+  // Absent if no draw on records was asked for.
+  RecordsCaptureReport records = 16;
+}
+
+// Draws and dispatches on records that the capture asked for.
+message RecordsCaptureReport {
+  uint64 asked = 1;
+  // Written with everything they read.
+  uint64 whole = 2;
+  // Written, and at least one binding stands among the unsupported ones.
+  uint64 incomplete = 3;
+  // The bind was refused, so the draw did not run.
+  uint64 refused = 4;
+  // PROGRAMS the capture wanted and kept no draw of, as nobody can say which places of the title's view heap they read: a module reads the heap where no place can be named,
+  uint64 modules_refused = 5;
+  // no probe of the program could be made or read,
+  uint64 probes_failed = 6;
+  // or its code could not be had.
+  uint64 code_missing = 7;
+}
+
+enum PairRole {
+  PAIR_ROLE_UNSPECIFIED = 0;
+  PAIR_ROLE_PREPASS = 1;
+  PAIR_ROLE_GBUFFER = 2;
+}
+
+// How the recorder told that two draws show one mesh.
+enum PairMatch {
+  PAIR_MATCH_UNSPECIFIED = 0;
+  // Only these two draws of the frame bind the mesh's buffers.
+  PAIR_MATCH_ONLY_DRAWS = 1;
+  // Several draws do; these two also read the same instance data.
+  PAIR_MATCH_INSTANCE_DATA = 2;
+}
+
+// The other draw of the same mesh carries the same pair_id.
+message PairLink {
+  uint64 pair_id = 1;
+  PairRole role = 2;
+  PairMatch match = 3;
+  // The address of the buffer both draws bind.
+  uint64 mesh_gpu_va = 4;
+  // Both draws read all of their geometry inputs, but the pixel stage lost some.
+  bool geometry_only = 5;
+  // Counts from 1 the frame the title submitted the draw in, by its presents; both draws have the same.
+  // PipelineInputSample.frame_index is the title's own number, which may change while it records a frame.
+  uint64 title_frame = 6;
+}
+
+message PairReasonCount {
+  string reason = 1;
+  uint64 draws = 2;
+}
+
+// Every draw the pair recorder looked at is counted once: recorded, or under one reason.
+message PairCaptureReport {
+  string selection = 1;
+  uint64 prepass_draws = 2;
+  uint64 gbuffer_draws = 3;
+  uint64 recorded_draws = 4;
+  repeated PairReasonCount not_recorded = 5;
+  uint64 pairs = 6;
+  uint64 geometry_only_pairs = 7;
+  uint64 meshes = 8;
+  uint64 wanted_meshes = 9;
+  // For a list of pipelines to record one draw of each, instead of pairs: every line of it.
+  repeated ListedDraw listed = 10;
+}
+
+message ListedDraw {
+  // "<geometry hash> <pixel hash or -> <text>", as listed.
+  string pipeline = 1;
+  uint64 draws = 2;
+  bool kept = 3;
+  // Why it was not kept, or why the last try before the kept one failed.
+  string reason = 4;
+  // Groups, or vertices times instances, of the kept draw.
+  uint64 work = 5;
+}
+
+message PipelineInputConfig {
+  bool enabled = 1;
+  uint32 max_samples_per_pipeline = 2;
+  uint64 max_pass_bytes = 3;
+  uint64 max_staging_pool_bytes = 4;
+  uint64 max_host_backlog_bytes = 5;
+  repeated string hash_filter = 6;
+  // Record both draws of one mesh for the shaders this names (VSV_CAPTURE_PAIRS); empty records single passes.
+  string pair_selection = 7;
+}
+
+enum DispatchKind {
+  DISPATCH_KIND_UNSPECIFIED = 0;
+  DISPATCH_KIND_DISPATCH = 1;
+  DISPATCH_KIND_DISPATCH_INDIRECT = 2;
+  DISPATCH_KIND_DRAW = 3;
+  DISPATCH_KIND_DRAW_INDEXED = 4;
+  DISPATCH_KIND_DRAW_INDIRECT = 5;
+  DISPATCH_KIND_DRAW_INDEXED_INDIRECT = 6;
+  DISPATCH_KIND_DISPATCH_MESH = 7;
+  DISPATCH_KIND_DISPATCH_MESH_INDIRECT = 8;
+}
+
+enum ShaderStageKind {
+  SHADER_STAGE_KIND_UNSPECIFIED = 0;
+  SHADER_STAGE_KIND_COMPUTE = 1;
+  SHADER_STAGE_KIND_VERTEX = 2;
+  SHADER_STAGE_KIND_PIXEL = 3;
+  SHADER_STAGE_KIND_MESH = 4;
+  SHADER_STAGE_KIND_GEOMETRY = 5;
+  SHADER_STAGE_KIND_OTHER = 6;
+}
+
+enum BindingSourceKind {
+  BINDING_SOURCE_KIND_UNSPECIFIED = 0;
+  BINDING_SOURCE_KIND_ROOT_CBV = 1;
+  BINDING_SOURCE_KIND_ROOT_SRV = 2;
+  BINDING_SOURCE_KIND_ROOT_UAV = 3;
+  BINDING_SOURCE_KIND_TABLE_CBV = 4;
+  BINDING_SOURCE_KIND_TABLE_SRV = 5;
+  BINDING_SOURCE_KIND_TABLE_UAV = 6;
+  BINDING_SOURCE_KIND_TABLE_UAV_COUNTER = 7;
+  BINDING_SOURCE_KIND_TABLE_SAMPLER = 8;
+  BINDING_SOURCE_KIND_VERTEX_BUFFER = 9;
+  BINDING_SOURCE_KIND_INDEX_BUFFER = 10;
+  BINDING_SOURCE_KIND_INDIRECT_ARGS = 11;
+  BINDING_SOURCE_KIND_INDIRECT_COUNT = 12;
+  BINDING_SOURCE_KIND_RENDER_TARGET = 13;
+  BINDING_SOURCE_KIND_DEPTH_TARGET = 14;
+  BINDING_SOURCE_KIND_RESOURCE_HEAP = 15;
+  BINDING_SOURCE_KIND_SAMPLER_HEAP = 16;
+  // What the depth target held before the draw: plane_slice 0 is depth, 1 is stencil.
+  BINDING_SOURCE_KIND_DEPTH_BEFORE_DRAW = 17;
+}
+
+enum ResourceKind {
+  RESOURCE_KIND_UNSPECIFIED = 0;
+  RESOURCE_KIND_BUFFER = 1;
+  RESOURCE_KIND_TEXTURE_1D = 2;
+  RESOURCE_KIND_TEXTURE_2D = 3;
+  RESOURCE_KIND_TEXTURE_3D = 4;
+  RESOURCE_KIND_SAMPLER = 5;
+}
+
+enum UnsupportedBindingReason {
+  UNSUPPORTED_BINDING_REASON_UNSPECIFIED = 0;
+  UNSUPPORTED_BINDING_REASON_PASS_CAP_EXCEEDED = 1;
+  UNSUPPORTED_BINDING_REASON_STAGING_POOL_EXHAUSTED = 2;
+  UNSUPPORTED_BINDING_REASON_MSAA_IMAGE = 3;
+  UNSUPPORTED_BINDING_REASON_UNSUPPORTED_IMAGE_FORMAT = 4;
+  UNSUPPORTED_BINDING_REASON_IMAGE_LAYOUT_UNDEFINED = 5;
+  UNSUPPORTED_BINDING_REASON_UNRESOLVED_BACKING = 6;
+  UNSUPPORTED_BINDING_REASON_DYNAMIC_HEAP_INDEXING = 7;
+  UNSUPPORTED_BINDING_REASON_ACCELERATION_STRUCTURE = 8;
+  UNSUPPORTED_BINDING_REASON_GLOBAL_ADDRESS_SPACE = 9;
+  UNSUPPORTED_BINDING_REASON_UNSUPPORTED_DIMENSION = 10;
+  UNSUPPORTED_BINDING_REASON_IMAGE_LAYOUT_AMBIGUOUS = 11;
+  UNSUPPORTED_BINDING_REASON_UNPROVEN_BUFFER_BACKING = 12;
+  UNSUPPORTED_BINDING_REASON_MULTI_SUBRESOURCE_VIEW = 13;
+}
+
+message PipelineInputBlob {
+  bytes sha256 = 1;
+  uint64 byte_len = 2;
+  bytes data = 3;
+}
+
+message StageInputSnapshot {
+  ShaderStageKind stage = 1;
+  uint32 shader_hash_id = 2;
+  repeated uint32 user_data = 3;
+  uint32 inline_dwords = 4;
+}
+
+message BoundResourceInput {
+  ShaderStageKind stage = 1;
+  BindingSourceKind source = 2;
+  ResourceKind resource_kind = 3;
+  uint32 root_slot = 4;
+  uint32 table_slot_offset = 5;
+  bool writable_uav = 6;
+  uint64 title_gpu_va = 7;
+  uint64 byte_offset = 8;
+  uint64 byte_len = 9;
+  bytes blob_sha256 = 10;
+  uint32 dxgi_format = 11;
+  uint32 width = 12;
+  uint32 height = 13;
+  uint32 depth_or_layers = 14;
+  uint32 mip_level = 15;
+  uint32 array_slice = 16;
+  uint32 row_pitch = 17;
+  uint32 sample_count = 18;
+  uint32 original_layout = 19;
+  repeated uint32 sampler_words = 20;
+  uint32 view_mip_count = 21;
+  uint32 view_layer_count = 22;
+  uint32 view_dxgi_format = 23;
+  uint32 vb_stride = 24;
+  uint32 buffer_shift = 25;
+  uint32 buffer_stride = 26;
+  uint32 plane_slice = 27;
+  uint32 resource_mip_levels = 28;
+  // D3D12 component mapping of a sampled image view; 0 where the capture does not hold it.
+  uint32 view_component_mapping = 29;
+}
+
+message UnsupportedBinding {
+  ShaderStageKind stage = 1;
+  BindingSourceKind source = 2;
+  uint32 root_slot = 3;
+  uint32 table_slot_offset = 4;
+  UnsupportedBindingReason reason = 5;
+  uint64 title_gpu_va = 6;
+  uint64 requested_bytes = 7;
+  uint32 dxgi_format = 8;
+  uint32 sample_count = 9;
+  uint32 detail_id = 10;
+}
+
+message RenderTargetBlendSnapshot {
+  bool blend_enable = 1;
+  bool logic_op_enable = 2;
+  uint32 src_blend = 3;
+  uint32 dst_blend = 4;
+  uint32 blend_op = 5;
+  uint32 src_blend_alpha = 6;
+  uint32 dst_blend_alpha = 7;
+  uint32 blend_op_alpha = 8;
+  uint32 logic_op = 9;
+  uint32 write_mask = 10;
+}
+
+message BlendStateSnapshot {
+  bool alpha_to_coverage = 1;
+  bool independent_blend = 2;
+  repeated RenderTargetBlendSnapshot targets = 3;
+}
+
+message RasterizerStateSnapshot {
+  uint32 fill_mode = 1;
+  uint32 cull_mode = 2;
+  bool front_ccw = 3;
+  sint32 depth_bias = 4;
+  float depth_bias_clamp = 5;
+  float slope_scaled_depth_bias = 6;
+  bool depth_clip_enable = 7;
+  uint32 forced_sample_count = 8;
+  uint32 conservative_raster = 9;
+}
+
+message StencilOpSnapshot {
+  uint32 fail_op = 1;
+  uint32 depth_fail_op = 2;
+  uint32 pass_op = 3;
+  uint32 func = 4;
+}
+
+message DepthStencilStateSnapshot {
+  bool depth_enable = 1;
+  uint32 depth_write_mask = 2;
+  uint32 depth_func = 3;
+  bool stencil_enable = 4;
+  uint32 stencil_read_mask = 5;
+  uint32 stencil_write_mask = 6;
+  StencilOpSnapshot front = 7;
+  StencilOpSnapshot back = 8;
+  bool depth_bounds_test_enable = 9;
+}
+
+message InputLayoutElementSnapshot {
+  string semantic_name = 1;
+  uint32 semantic_index = 2;
+  uint32 dxgi_format = 3;
+  uint32 input_slot = 4;
+  uint32 aligned_byte_offset = 5;
+  uint32 input_slot_class = 6;
+  uint32 instance_data_step_rate = 7;
+}
+
+message GraphicsPipelineStateSnapshot {
+  BlendStateSnapshot blend = 1;
+  uint32 sample_mask = 2;
+  RasterizerStateSnapshot rasterizer = 3;
+  DepthStencilStateSnapshot depth_stencil = 4;
+  repeated InputLayoutElementSnapshot input_layout = 5;
+  uint32 index_strip_cut = 6;
+  uint32 topology_type = 7;
+  uint32 num_render_targets = 8;
+  repeated uint32 rt_formats = 9;
+  uint32 depth_format = 10;
+  uint32 sample_count = 11;
+  uint32 sample_quality = 12;
+}
+
+message PipelineInputSample {
+  uint64 timestamp_ns = 1;
+  uint64 frame_index = 2;
+  uint64 submission_id = 3;
+  uint64 list_id = 4;
+  uint64 pipeline_id = 5;
+  uint32 pipeline_name_id = 6;
+  uint32 sample_index = 7;
+  DispatchKind dispatch_kind = 8;
+  repeated uint32 dispatch_args = 9;
+  uint32 topology = 10;
+  uint32 quad_bits = 11;
+  uint64 pass_captured_bytes = 12;
+  bool truncated_by_pass_cap = 13;
+  repeated StageInputSnapshot stages = 14;
+  repeated BoundResourceInput bindings = 15;
+  repeated UnsupportedBinding unsupported_bindings = 16;
+  uint32 stencil_ref = 17;
+  repeated float blend_constants = 18;
+  uint64 pso_state_hash = 19;
+  GraphicsPipelineStateSnapshot graphics_state = 20;
+  repeated float depth_bounds = 21;
+  // Absent in captures that did not record it; the arrays are empty if the title set none.
+  RasterAreaSnapshot raster_area = 22;
+  PairLink pair = 23;
+  // How many resource-heap slots the draw touched, all of them listed as bindings or in null_heap_slots; absent if nobody measured it.
+  // Of a draw with `records`: places of the title's view heap.
+  optional uint32 touched_heap_slots = 24;
+  // Of a draw whose shaders read records in the title's own tables: what the title bound. Absent: the host wrote slot lists for it (`StageInputSnapshot.user_data`).
+  // Such a draw may have neither a binding nor an unsupported one, only `records.nulls`: readers made before this field refuse it, and with it the file.
+  RecordsBindSnapshot records = 25;
+  // Touched resource-heap slots the title had filled but the draw found null, because no host view could be made; the draw ran without them.
+  repeated uint32 null_heap_slots = 26;
+}
+
+// A draw on records. Its bindings are named by the title's own places, as those of a draw on slot lists are.
+message RecordsBindSnapshot {
+  // vesuvite_gpu_abi::interface::INTERFACE_REVISION
+  uint32 revision = 1;
+  // Upper word of a card address whose lower word is a title address.
+  uint32 k_high = 2;
+  // In order of their slots, those the push plan names.
+  repeated RootParameterSnapshot roots = 3;
+  // The 64 words of push data as sent; only those before first_end and from pixel_start on mean something.
+  repeated uint32 push = 4;
+  uint32 first_end = 5;
+  uint32 pixel_start = 6;
+  // By stage, as `PipelineInputSample.stages`.
+  repeated StageModuleSnapshot modules = 7;
+  // Root slots whose table the host replaced, by the version of a persistent table or by one of the bind's own: their push word is not the title's. `tables` says by what.
+  // Of a capture without `tables`, a version is not named here.
+  repeated uint32 own_tables = 8;
+  // What the draw reads and the title left empty, by name: neither bound nor missing.
+  repeated RecordsNull nulls = 9;
+  // The records at the places of the view heap the draw picks, as they were when it was recorded; in order of the places. Where the submission left another one, the place stands among the unsupported bindings too, under the draw's first stage: `records_place_written_since`. A write between the draw's recording and that look can only raise this alarm for nothing, never keep it silent: the looked at records are those the card reads.
+  repeated PickedRecord picked = 10;
+  // The tables the push words name, in order of their root slots, each with what the card finds in it. Absent in captures made before this field.
+  repeated BoundTable tables = 11;
+}
+
+enum BoundTableKind {
+  BOUND_TABLE_KIND_UNSPECIFIED = 0;
+  // The title's own memory: the lower word of the title's address.
+  BOUND_TABLE_KIND_TITLE = 1;
+  // A copy of a persistent table of the title's, as it was at the title's bind.
+  BOUND_TABLE_KIND_VERSION = 2;
+  // A table made for this bind alone, of a title's table some entry of which the shaders may not read as it is.
+  BOUND_TABLE_KIND_OF_THE_BIND = 3;
+  // The table of null records: every entry is null, and none is listed.
+  BOUND_TABLE_KIND_NULLS = 4;
+  // The host cannot say what lies there. No entry is listed.
+  BOUND_TABLE_KIND_UNKNOWN = 5;
+}
+
+message BoundTable {
+  uint32 root_slot = 1;
+  BoundTableKind kind = 2;
+  // The push word: the lower word of its card address, whose upper word is `k_high`.
+  uint32 card = 3;
+  // The records at the entries the push plan or a shader names, in order. An entry past the table's end is not listed.
+  repeated BoundRecord entries = 4;
+}
+
+message BoundRecord {
+  uint32 entry = 1;
+  // Its 8 words, as the card has them.
+  repeated uint32 words = 2;
+}
+
+message PickedRecord {
+  uint32 place = 1;
+  // Its 8 words.
+  repeated uint32 words = 2;
+}
+
+message RecordsNull {
+  ShaderStageKind stage = 1;
+  // TABLE_SRV of any entry of a table, RESOURCE_HEAP of a place of the view heap.
+  BindingSourceKind source = 2;
+  uint32 root_slot = 3;
+  // Entry of the table, or place.
+  uint32 entry = 4;
+}
+
+enum RootParameterKind {
+  ROOT_PARAMETER_KIND_UNSPECIFIED = 0;
+  // The title did not set it, or as another kind than the shaders read.
+  ROOT_PARAMETER_KIND_UNSET = 1;
+  ROOT_PARAMETER_KIND_TABLE = 2;
+  ROOT_PARAMETER_KIND_VIEW = 3;
+  ROOT_PARAMETER_KIND_CONSTANTS = 4;
+}
+
+message RootParameterSnapshot {
+  uint32 slot = 1;
+  RootParameterKind kind = 2;
+  // Of a table or a root view.
+  uint64 title_address = 3;
+  repeated uint32 constants = 4;
+}
+
+message StageModuleSnapshot {
+  ShaderStageKind stage = 1;
+  // Of the SPIR-V words the driver got.
+  bytes module_sha256 = 2;
+  // vesuvite_gpu_abi::push_plan::StagePlan in its stored form, and the hash of those bytes.
+  bytes push_plan = 3;
+  bytes push_plan_sha256 = 4;
+  // One of the host's own shaders.
+  bool replaced = 5;
+}
+
+message ViewportSnapshot {
+  float x = 1;
+  float y = 2;
+  float width = 3;
+  float height = 4;
+  float min_depth = 5;
+  float max_depth = 6;
+}
+
+message ScissorSnapshot {
+  sint32 left = 1;
+  sint32 top = 2;
+  sint32 right = 3;
+  sint32 bottom = 4;
+}
+
+message RasterAreaSnapshot {
+  repeated ViewportSnapshot viewports = 1;
+  repeated ScissorSnapshot scissors = 2;
+}

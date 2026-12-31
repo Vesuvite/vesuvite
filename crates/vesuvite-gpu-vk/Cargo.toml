@@ -1,0 +1,47 @@
+[package]
+name = "vesuvite-gpu-vk"
+description = "Native Vulkan 1.4 HostBackend implementation (Linux and Windows)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+vesuvite-gpu-abi.workspace = true
+vesuvite-core.workspace = true
+vesuvite-tracy.workspace = true
+ash.workspace = true
+blake3.workspace = true
+libloading.workspace = true
+tracing.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+arc-swap.workspace = true
+zstd.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_IO", "Win32_System_Memory", "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Threading", "Win32_Storage_FileSystem"] }
+
+[features]
+# Debugging switches for the Vulkan backend; forwarded from `vesuvite`'s `diagnostics`.
+diagnostics = []
+
+[dev-dependencies]
+ruzstd.workspace = true
+vesuvite-formats.workspace = true
+vesuvite-shader.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+vesuvite-shader = { workspace = true, features = ["diagnostics"] }
+vesuvite-gpu.workspace = true
+vesuvite-corpus-gate = { path = "../../tools/corpus-gate" }
+vesuvite-perf-format.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

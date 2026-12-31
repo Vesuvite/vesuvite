@@ -1,0 +1,28 @@
+[package]
+name = "vesuvite-boot-probe"
+version = "0.4.1"
+edition = "2024"
+publish = false
+description = "Asks every Vulkan driver of a PC whether it gives vesuvite the addresses and features its start needs; prints one block of text."
+
+[workspace]
+
+[dependencies]
+ash = "0.38"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Wdk_System_SystemServices", "Win32_Foundation", "Win32_System_Console", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Threading"] }
+
+[dev-dependencies]
+vesuvite-gpu-abi = { path = "../../crates/vesuvite-gpu-abi" }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[profile.release]
+debug = false
+strip = true

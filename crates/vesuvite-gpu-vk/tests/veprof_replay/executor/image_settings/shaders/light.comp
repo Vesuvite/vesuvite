@@ -1,0 +1,9 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "targets.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 9, r11f_g11f_b10f) uniform writeonly image2D packed_out;
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    imageStore(packed_out, at, lit(at));
+}

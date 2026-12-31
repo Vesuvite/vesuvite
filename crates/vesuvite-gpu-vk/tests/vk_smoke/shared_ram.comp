@@ -1,0 +1,31 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp shared_ram.comp -o shared_ram.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+// One group reads 4 KiB, or writes 1 KiB of counted words, through a 64-bit address. Every loop has a fixed length.
+layout(local_size_x = 64) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 16) buffer Words { uint word[]; };
+
+layout(push_constant) uniform Push {
+    uvec2 at;
+    uvec2 result;
+    uint writes;
+    uint pattern;
+};
+
+void main() {
+    Words from = Words(at);
+    if (writes == 0u) {
+        Words told = Words(result);
+        for (uint i = 0u; i < 16u; i++) {
+            uint n = i * 64u + gl_LocalInvocationIndex;
+            told.word[n] = from.word[n];
+        }
+    } else {
+        for (uint i = 0u; i < 4u; i++) {
+            uint n = i * 64u + gl_LocalInvocationIndex;
+            from.word[n] = pattern + n;
+        }
+    }
+}

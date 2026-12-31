@@ -1,0 +1,11 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "interface.glsl"
+layout(local_size_x = 32) in;
+
+// Where each lane reads behind the root view, the header says.
+void main() {
+    uint place = buffer_word(push.words[10], 4u * gl_LocalInvocationIndex);
+    uint read = word_at(uvec2(push.words[6], push.words[7]), 4u * place);
+    buffers[push.words[11] & 0xfffffu].words[gl_LocalInvocationIndex] = read;
+}

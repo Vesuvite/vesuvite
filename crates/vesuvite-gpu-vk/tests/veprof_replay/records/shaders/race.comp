@@ -1,0 +1,12 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "interface.glsl"
+layout(local_size_x = 32) in;
+
+// Every group appends its number: the order is the race, one group at a time it is not.
+void main() {
+    if (gl_LocalInvocationIndex != 0u) return;
+    uint slot = push.words[10] & 0xfffffu;
+    uint at = atomicAdd(buffers[slot].words[0], 1u);
+    buffers[slot].words[1u + at] = gl_WorkGroupID.x;
+}

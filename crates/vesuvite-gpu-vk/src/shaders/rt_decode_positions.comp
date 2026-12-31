@@ -1,0 +1,42 @@
+// Build: glslangValidator -V --target-env vulkan1.3 -S comp rt_decode_positions.comp -o rt_decode_positions.comp.spv
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer SrcBuf { uint d[]; };
+layout(buffer_reference, std430, buffer_reference_align = 4) writeonly buffer DstBuf { uint d[]; };
+
+layout(push_constant) uniform Push {
+    uint64_t header_va;
+    uint64_t src_va;
+    uint64_t dst_va;
+    uint vertices;
+    uint stride;
+} pc;
+
+void main() {
+    uint v = gl_GlobalInvocationID.x;
+    if (v >= pc.vertices) {
+        return;
+    }
+    SrcBuf hdr = SrcBuf(pc.header_va);
+    SrcBuf vb = SrcBuf(pc.src_va);
+    DstBuf outb = DstBuf(pc.dst_va);
+    vec3 offset = vec3(uintBitsToFloat(hdr.d[0]), uintBitsToFloat(hdr.d[1]), uintBitsToFloat(hdr.d[2]));
+    uint mode = hdr.d[3];
+    vec3 scale = vec3(uintBitsToFloat(hdr.d[4]), uintBitsToFloat(hdr.d[5]), uintBitsToFloat(hdr.d[6]));
+    uint vw = (pc.stride * v) >> 2u;
+    uvec2 d = uvec2(vb.d[vw], vb.d[vw + 1u]);
+    vec3 q = vec3(
+        float(d.x >> 8u),
+        float(((d.y & 65535u) << 8u) | (d.x & 255u)),
+        float(d.y >> 16u));
+    vec3 p = q * scale + offset;
+    vec3 o = mode == 0u ? p.zyx : (mode == 1u ? p.yzx : p);
+    uint ow = 3u * v;
+    outb.d[ow] = floatBitsToUint(o.x);
+    outb.d[ow + 1u] = floatBitsToUint(o.y);
+    outb.d[ow + 2u] = floatBitsToUint(o.z);
+}
